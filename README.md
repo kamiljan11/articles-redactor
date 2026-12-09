@@ -98,7 +98,7 @@ Format pliku artykułu pokazuje `examples/article.example.json`.
 | zimny czytelnik | czytanie tekstu jak ktoś, kto nic nie wie o temacie (`checklist/cold-reader.md`) |
 | `approved_experience` | doświadczenia autora z `config.json`, które wolno wpisać do tekstu; innych się nie wymyśla |
 
-Kod wyjścia 2 w każdym narzędziu = jest błąd do poprawienia; komunikat mówi, który wiersz albo pole. W `editorial_check.py` 2 = STOP: szkic nie idzie do redakcji, dopóki człowiek nie zdecyduje (zgoda na temat wrażliwy: `"sensitive_approved": true`; publiczny kontakt instytucji: dokładny ciąg w `"editorial_allow"`). 1 = uwagi do raportu.
+Kod wyjścia 2 w każdym narzędziu = jest błąd do poprawienia; komunikat mówi, który wiersz albo pole. W `editorial_check.py` 2 = STOP: szkic nie idzie do redakcji, dopóki człowiek nie zdecyduje (zgoda na temat wrażliwy: pole `"sensitive_approved": true` w `article.json` tego artykułu, nie w `config.json`; publiczny kontakt instytucji: dokładny ciąg w liście `"editorial_allow"` w `article.json`). 1 = uwagi do raportu.
 
 ## Ograniczenia i założenia
 

@@ -69,11 +69,16 @@ class EditorialCheck(unittest.TestCase):
 
     def test_personal_data_stops_unless_allowed(self):
         cases = {"PESEL": "Numer 44051401359 w tekście.", "telefon": "Zadzwoń: 600 700 800.",
+                 "telefon ciągiem": "Albo 600700800.", "stacjonarny": "Biuro: 17 853 12 34.",
                  "e-mail": "Pisz na jan.kowalski@example.com."}
         for kind, text in cases.items():
             with self.subTest(kind=kind):
                 out = self.run_check(article(lead=text))
                 self.assertEqual(out["exit"], 2, out)
+        in_caption = article(hero={"alt": "Biuro", "caption": "Fot. Jan, tel. 600 700 800"})
+        self.assertEqual(self.run_check(in_caption)["exit"], 2)
+        in_source = article(sources=[{"label": "Pismo, jan.kowalski@example.com", "url": "https://bip.example.pl/x"}])
+        self.assertEqual(self.run_check(in_source)["exit"], 2)
         allowed = article(lead="Urząd: kontakt@um.example.pl.", editorial_allow=["kontakt@um.example.pl"])
         self.assertEqual(self.run_check(allowed)["exit"], 0)
 
@@ -133,6 +138,17 @@ class EditorialCheck(unittest.TestCase):
         (self.series / "fakty.json").write_text('{"facts": []}', encoding="utf-8")
         (self.series / "broken.json").write_text("{not json", encoding="utf-8")
         self.assertEqual(self.run_check(article())["exit"], 0)
+
+    def test_broken_shapes_are_stop_not_crash(self):
+        for bad in ({"title": "T", "body": ["tekst"]}, {"title": "T", "body": [], "hero": "x"},
+                    {"title": "T", "body": [{"type": "ol", "items": "x"}]}, {"title": "T", "body": [], "sources": "x"}):
+            with self.subTest(bad=bad):
+                path = self.dir / "bad.json"
+                path.write_text(json.dumps(bad), encoding="utf-8")
+                r = subprocess.run([sys.executable, str(TOOL), str(path), "--config", str(CONFIG)],
+                                   capture_output=True, text=True, check=False)
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
 
     def test_bad_input_is_exit_2_with_message(self):
         path = self.dir / "a.json"

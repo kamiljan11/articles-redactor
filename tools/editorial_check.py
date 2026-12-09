@@ -21,6 +21,7 @@ Checks (rules live in config.json, section "editorial"; see config.example.json)
   warn  accusing title       title matches editorial.accusing and has no question mark
   warn  no official source   no source URL matches editorial.official_sources
 """
+import itertools
 import json
 import os
 import re
@@ -32,7 +33,11 @@ ROOT = HERE.parent
 MAX_SERIES_FILES = 500  # a workdir pointed at $HOME by mistake must not scan the whole disk
 MAX_FILE_BYTES = 2 * 1024 * 1024
 
-PHONE = re.compile(r"(?<![\d+])(?:\+48[ -]?)?\d{3}[ -]\d{3}[ -]\d{3}(?![\d])|(?<![\d+])\+48\d{9}(?!\d)")
+# 600 700 800 / 600-700-800 / +48 600 700 800 / +48600700800 / 600700800 (a 9-digit run starting 4-8 = PL mobile)
+# / 17 853 12 34 (landline: area code + 7 digits)
+PHONE = re.compile(r"(?<![\d+])(?:\+48[ -]?)?\d{3}[ -]\d{3}[ -]\d{3}(?!\d)|(?<![\d+])\+48\d{9}(?!\d)"
+                   r"|(?<![\d+])(?<!\d[.,])[4-8]\d{8}(?!\d)(?![.,]\d)"
+                   r"|(?<![\d+])(?:\+48[ -]?)?\(?\d{2}\)?[ -]\d{3}[ -]\d{2}[ -]\d{2}(?!\d)")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 ELEVEN = re.compile(r"(?<!\d)\d{11}(?!\d)")
 DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-")
@@ -61,10 +66,16 @@ def block_texts(block):
 
 
 def article_text(article):
-    """Title, lead and body as one string (what the reader sees)."""
+    """Everything the reader sees: title, lead, body, photo alt/caption, source labels."""
     parts = [plain(article.get("title", "")), plain(article.get("lead", ""))]
     for block in article.get("body", []):
         parts.extend(block_texts(block))
+    hero = article.get("hero") or {}
+    parts += [plain(hero.get("alt", "")), plain(hero.get("caption", ""))]
+    for image in (article.get("images") or {}).values() if isinstance(article.get("images"), dict) else []:
+        if isinstance(image, dict):
+            parts += [plain(image.get("alt", "")), plain(image.get("caption", ""))]
+    parts += [plain(s.get("label", "")) for s in article.get("sources") or [] if isinstance(s, dict)]
     return " ".join(p for p in parts if p)
 
 
@@ -105,7 +116,7 @@ def personal_data(text, allowed, public_domains=None):
         domain = m.group(0).rsplit("@", 1)[1]
         if not (public_domains and public_domains.search(domain)):
             hits.append((m.group(0), "adres e-mail"))
-    return [(value, kind) for value, kind in hits if value not in allowed]
+    return sorted({(value, kind) for value, kind in hits if value not in allowed})
 
 
 def same_article(path_a, a, path_b, b):
@@ -135,7 +146,7 @@ def series_articles(series_dir, current):
     """Other article JSON files in the series folder (any *.json with a title and a body)."""
     current = Path(current).resolve()
     out = []
-    for path in sorted(Path(series_dir).rglob("*.json"))[:MAX_SERIES_FILES]:
+    for path in sorted(itertools.islice(Path(series_dir).rglob("*.json"), MAX_SERIES_FILES)):
         if path.resolve() == current or not path.is_file():
             continue
         try:
@@ -145,6 +156,21 @@ def series_articles(series_dir, current):
         if isinstance(data, dict) and data.get("title") and isinstance(data.get("body"), list):
             out.append((path, data))
     return out
+
+
+def validate(article):
+    """Shape check: a broken article is an input error (exit 2, STOP), never a crash that could read as exit 1."""
+    if not isinstance(article, dict) or not article.get("title") or not isinstance(article.get("body"), list):
+        raise InputError("article.json: brak title albo body (lista bloków)")
+    for i, block in enumerate(article["body"]):
+        if not isinstance(block, dict):
+            raise InputError(f"article.json: body[{i}] nie jest obiektem z polem type")
+        if block.get("type") in ("ol", "ul") and not isinstance(block.get("items", []), list):
+            raise InputError(f"article.json: body[{i}].items nie jest listą")
+    if not isinstance(article.get("hero") or {}, dict):
+        raise InputError("article.json: hero nie jest obiektem")
+    if not isinstance(article.get("sources") or [], list) or not isinstance(article.get("editorial_allow") or [], list):
+        raise InputError("article.json: sources i editorial_allow muszą być listami")
 
 
 def compile_rule(rules, key):
@@ -160,8 +186,7 @@ def compile_rule(rules, key):
 def check(article, cfg, article_path, series_dir=None):
     """Returns (stops, warnings): lists of messages in Polish for the author."""
     rules = cfg.get("editorial") or {}
-    if not isinstance(article, dict) or not article.get("title") or not isinstance(article.get("body"), list):
-        raise InputError("article.json: brak title albo body (lista bloków)")
+    validate(article)
     text = article_text(article)
     stops, warns = [], []
 
@@ -243,8 +268,11 @@ def main(argv):
         series = opts.get("--series") or (cfg.get("paths") or {}).get("workdir")
         series = os.path.expanduser(series) if series else None
         stops, warns = check(load_json(argv[0]), cfg, argv[0], series)
-    except (InputError, OSError) as e:
+    except (InputError, OSError, UnicodeDecodeError) as e:
         print(f"BŁĄD: {e}", file=sys.stderr)
+        return 2
+    except Exception as e:  # fail closed: an unexpected crash is STOP (2), never "warnings only" (1)
+        print(f"BŁĄD wewnętrzny kontroli ({type(e).__name__}: {e}): traktuj jak STOP", file=sys.stderr)
         return 2
     code = 2 if stops else (1 if warns else 0)
     if as_json:
