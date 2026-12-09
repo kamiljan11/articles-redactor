@@ -28,7 +28,7 @@ Zasada nadrzędna: **narzędzie nie publikuje.** Powstaje szkic, a publikuje cz�
   `quote` kopiujesz ze źródła słowo w słowo, bez parafrazy. Nie ma takiego zdania w źródle = zdanie w tekście wypada albo zostaje przepisane tak, żeby nie wymagało źródła.
 - Generuj tabelę i sprawdzaj cytaty automatem:
   `python3 $REPO/tools/fact_table.py article.json fakty.md --fetch --html fakty.html`
-  Wynik: tabela „Twierdzenie | Cytat ze źródła | Źródło | Miejsce | Status | Kontrola”. Kod wyjścia 2 = błąd (przypis bez cytatu, cytat nieznaleziony, źródło z czarnej listy). PDF i strony blokujące: sprawdź ręcznie i zapisz w `where`.
+  Wynik: tabela „Twierdzenie | Cytat ze źródła | Źródło | Miejsce | Status | Kontrola”. Kod wyjścia 2 = błąd (przypis bez cytatu, cytat nieznaleziony, źródło z czarnej listy, źródło nieczytelne). PDF i strony blokujące: otwórz źródło, potwierdź cytat słowo w słowo i dopisz do faktu `"manual_check": "kto, kiedy, strona"`. Bez tego fakt z nieczytelnego źródła jest błędem, nigdy cichym VERIFIED.
 - Tabelę `fakty.md` (albo `fakty.html`) zawsze pokazujesz użytkownikowi razem z tekstem. Bez tabeli tekst nie jest gotowy.
 - W tekście przypisy `[[1]]`, `[[2]]` w kolejności pierwszego wystąpienia, lista „Źródła” na dole. W makiecie przypis to mały szary numer w indeksie górnym.
 

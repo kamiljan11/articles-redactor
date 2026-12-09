@@ -4,7 +4,8 @@
 Usage: python3 lt_check.py text.txt [--lang pl-PL]
 
 Server JAR: env LT_JAR, otherwise vendor/LanguageTool-*/languagetool-server.jar (setup.sh --languagetool downloads it).
-Starts the server on port LT_PORT (default 8081) if it is not running. Needs Java 17+.
+Starts the server on port LT_PORT (default 8081) if it is not running; it keeps running in the background
+(stop it with: pkill -f org.languagetool.server.HTTPServer). Needs Java 17+.
 """
 import glob
 import json
@@ -30,11 +31,13 @@ def find_jar():
 
 
 def up():
+    """True only if the port answers like LanguageTool (a JSON list of languages with pl-PL), not any other service."""
     try:
-        urllib.request.urlopen(f"{BASE}/languages", timeout=3)
-    except (urllib.error.URLError, OSError):
+        with urllib.request.urlopen(f"{BASE}/languages", timeout=3) as r:
+            langs = json.load(r)
+    except (urllib.error.URLError, OSError, ValueError):
         return False
-    return True
+    return isinstance(langs, list) and any(isinstance(x, dict) and x.get("longCode") == "pl-PL" for x in langs)
 
 
 def ensure_server():
