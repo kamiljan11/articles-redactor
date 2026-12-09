@@ -69,6 +69,7 @@ Zasada nadrzędna: **narzędzie nie publikuje.** Powstaje szkic, a publikuje cz�
 1. `python3 $REPO/tools/fact_table.py article.json fakty.md --fetch`: 0 błędów.
 2. `python3 $REPO/tools/humanizer_check.py makieta.txt --article`: twarde sygnały AI = 0, rytm w celu.
 3. `python3 $REPO/tools/lt_check.py makieta.txt`: poprawiaj tylko prawdziwe błędy (nazwy marek, adresy i śródtytuły sklejone ze zdaniem to fałszywe alarmy).
+3a. `python3 $REPO/tools/editorial_check.py article.json`: kod 2 (STOP) = nie wgrywasz szkicu. Temat wrażliwy idzie do decyzji użytkownika i redakcji (zgodę wpisuje użytkownik, nie Ty: `"sensitive_approved": true`). Dane osobowe usuwasz; publiczny kontakt instytucji dopisujesz do `"editorial_allow"`. Powtórkę z serii (tytuł, śródtytuł, „Lekcja:”, miejsce na zdjęciu) przepisujesz. Kod 1 = uwagi trafiają do raportu.
 4. Czytelnik na zimno: osobny agent bez wiedzy o pisaniu dostaje `makieta.txt`, tytuł, `reader.profile` i `$REPO/checklist/cold-reader.md`. Zwraca problemy z cytatem, 3 najważniejsze poprawki i ocenę 1–10. Po poprawkach drugi przebieg. Każdą nową uwagę użytkownika dopisz do listy kontrolnej.
 5. Agent weryfikujący: dostaje tekst i tabelę faktów, szuka zmienionych faktów i zdań bez źródła. Kluczowe zarzuty sprawdź sam u źródła.
 6. Czytanie redaktorskie całości: kto co robi w każdym zdaniu, brak sprzeczności, pytanie z leadu dostaje odpowiedź, frazy się nie powtarzają.
