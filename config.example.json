@@ -48,6 +48,14 @@
   "graphic_caption": "Grafika: Imię Nazwisko",
   "ai_image_caption": "Ilustracja wygenerowana przez AI"
  },
+ "editorial": {
+  "_comment": "Rules for tools/editorial_check.py. Regexes are case-insensitive. Empty string = check off.",
+  "sensitive": "samobój|zmarł|zgon|gwałt|molest|pedofil|przemoc domow|uzależni|narkot|małoletni|nieletni|dom dziecka|piecz[ay] zastępcz",
+  "accusing": "kłamie|kłamstw|oszukuj|ukrywa|łamie prawo|przestęp|skandal|afer[aąy]|korupc|zmarnował|marnuj",
+  "official_sources": "bip\\.|\\.gov\\.pl|isap\\.sejm|eli\\.gov|dziennikustaw\\.gov|nik\\.gov|stat\\.gov|cert\\.pl|europa\\.eu",
+  "series_fixed_headings": ["Co możesz zrobić już dziś"],
+  "photo_places": [["rynek i ratusz", "\\brynek\\b|ratusz"], ["dworzec", "dworzec"], ["most", "\\bmost\\b"]]
+ },
  "paths": {
   "workdir": "~/artykuly",
   "topic_register": "~/artykuly/rejestr_tematow.md"

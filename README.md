@@ -15,6 +15,7 @@ Narzędzie niczego nie publikuje. Na końcu powstaje szkic, a publikuje człowie
 | `tools/build_mockup.py` | Makieta artykułu w jednym pliku HTML (zdjęcia osadzone, działa bez internetu) i czysty tekst do kontroli. Wyszukiwanie zdjęć w Pexels. |
 | `tools/humanizer_check.py` | Wyłapuje typowe ślady tekstu pisanego przez AI (długie myślniki, wytarte frazy, „nie X, tylko Y”) i mierzy rytm zdań. |
 | `tools/lt_check.py` | Gramatyka i ortografia lokalnym LanguageTool. Tekst nie opuszcza Twojego komputera. |
+| `tools/editorial_check.py` | Kontrola redakcyjna przed wysłaniem szkicu: temat wrażliwy, dane osobowe (PESEL, telefon, e-mail), powtórki w serii (tytuł, śródtytuł, „Lekcja:”, miejsce na zdjęciu), tytuł oskarżający, brak źródła urzędowego. Reguły w `config.json` › `editorial`. Pomysł za [wirtualny-dziennikarz](https://github.com/arkadieus/wirtualny-dziennikarz) Arkadiusza Dworaka (MIT). |
 | `checklist/cold-reader.md` | Lista kontrolna dla „czytelnika na zimno”, czyli osobnego agenta, który czyta gotowy tekst bez wiedzy o pisaniu. |
 | `config.example.json` | Wzór konfiguracji: portal, autor, czytelnik, zakazane źródła, limity tytułu i leadu. |
 
@@ -79,6 +80,7 @@ python3 tools/fact_table.py examples/article.example.json fakty.md --html fakty.
 python3 tools/build_mockup.py build examples/article.example.json makieta.html
 python3 tools/humanizer_check.py makieta.txt --article
 python3 tools/lt_check.py makieta.txt
+python3 tools/editorial_check.py examples/article.example.json --series ~/artykuly
 ```
 
 Format pliku artykułu pokazuje `examples/article.example.json`.
@@ -96,7 +98,7 @@ Format pliku artykułu pokazuje `examples/article.example.json`.
 | zimny czytelnik | czytanie tekstu jak ktoś, kto nic nie wie o temacie (`checklist/cold-reader.md`) |
 | `approved_experience` | doświadczenia autora z `config.json`, które wolno wpisać do tekstu; innych się nie wymyśla |
 
-Kod wyjścia 2 w każdym narzędziu = jest błąd do poprawienia; komunikat mówi, który wiersz albo pole.
+Kod wyjścia 2 w każdym narzędziu = jest błąd do poprawienia; komunikat mówi, który wiersz albo pole. W `editorial_check.py` 2 = STOP: szkic nie idzie do redakcji, dopóki człowiek nie zdecyduje (zgoda na temat wrażliwy: `"sensitive_approved": true`; publiczny kontakt instytucji: dokładny ciąg w `"editorial_allow"`). 1 = uwagi do raportu.
 
 ## Ograniczenia i założenia
 
@@ -104,6 +106,7 @@ Kod wyjścia 2 w każdym narzędziu = jest błąd do poprawienia; komunikat mów
 - `--fetch` czyta tylko strony HTML przez http(s). PDF-y, skany i strony za logowaniem sprawdzasz ręcznie (`manual_check`).
 - Porównanie cytatu ignoruje wielkość liter, podwójne spacje i rodzaj cudzysłowu. Nie wyłapie cytatu rozbitego na dwa akapity ani przepisanego innymi słowami, i dobrze: wtedy to już nie jest cytat.
 - Makieta to podgląd, nie kopia strony portalu. Obrazy bierze z https albo z folderu artykułu, linki przepuszcza tylko http(s).
+- `editorial_check.py` szuka słów i wzorców, nie rozumie tekstu. Temat wrażliwy opisany innymi słowami przejdzie, a słowo z listy w niewinnym zdaniu zatrzyma szkic: listy w `config.json` dopasuj do swojej serii. Powtórki porównuje z plikami `*.json` z tytułem i treścią w folderze serii (domyślnie `paths.workdir`).
 - LanguageTool działa lokalnie i zostaje w tle po pierwszym użyciu (zatrzymasz go: `pkill -f org.languagetool.server.HTTPServer`).
 
 ## Bezpieczeństwo
