@@ -1,0 +1,114 @@
+{
+ "title": "Przykładowy poradnik: jak sprawdzić, czy czat AI nie zmyślił liczby, zanim wyślesz ją szefowi",
+ "category": "Biznes",
+ "date": "2026-12-09",
+ "lead": "Czat AI podaje liczby pewnym tonem, także te, których nigdzie nie ma. Pokazujemy prosty sposób, jak w dziesięć minut sprawdzić każdą liczbę u źródła i czego nie wklejać do raportu bez tej kontroli. To przykładowy tekst testowy.",
+ "hero": {
+  "url": "img/hero.png",
+  "alt": "Osoba sprawdza dokument na laptopie",
+  "caption": "Opis zdjęcia. | Fot. Imię Nazwisko / Pexels"
+ },
+ "images": {
+  "body": {
+   "url": "img/body.png",
+   "alt": "Notatki obok laptopa",
+   "caption": "Grafika: Imię Nazwisko"
+  }
+ },
+ "body": [
+  {
+   "type": "p",
+   "text": "Poniedziałek, ósma rano. W raporcie jest liczba, której nikt nie sprawdził[[1]]."
+  },
+  {
+   "type": "h2",
+   "text": "Skąd się bierze zmyślona liczba"
+  },
+  {
+   "type": "p",
+   "text": "Model językowy przewiduje kolejne słowa. Nie sprawdza faktów, chyba że ma do nich dostęp."
+  },
+  {
+   "type": "img",
+   "key": "body"
+  },
+  {
+   "type": "h2",
+   "text": "Prosty test na dziesięć minut"
+  },
+  {
+   "type": "ol",
+   "items": [
+    "**Znajdź źródło.** Zapytaj, skąd jest liczba.",
+    "**Otwórz oryginał.** Szukaj zdania słowo w słowo."
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "Liczba bez źródła to tylko opinia."
+  },
+  {
+   "type": "ad"
+  },
+  {
+   "type": "h2",
+   "text": "Czego nie wklejać do raportu"
+  },
+  {
+   "type": "p",
+   "text": "Wszystkiego, czego nie znajdziesz w dokumencie źródłowym[[2]]."
+  },
+  {
+   "type": "h2",
+   "text": "Co zrobić dziś"
+  },
+  {
+   "type": "p",
+   "text": "Weź ostatni raport i sprawdź w nim trzy liczby."
+  },
+  {
+   "type": "h2",
+   "text": "Źródła i dalsza lektura"
+  },
+  {
+   "type": "p",
+   "text": "Lista źródeł jest na dole."
+  }
+ ],
+ "sources": [
+  {
+   "label": "Przykładowe źródło 1: dokument instytucji",
+   "url": "https://example.org/raport"
+  },
+  {
+   "label": "Przykładowe źródło 2: ustawa",
+   "url": "https://example.org/ustawa"
+  }
+ ],
+ "facts": [
+  {
+   "claim": "W raporcie jest liczba, której nikt nie sprawdził",
+   "quote": "Example Domain",
+   "source": 1,
+   "where": "nagłówek strony",
+   "status": "VERIFIED"
+  },
+  {
+   "claim": "Nie wklejaj tego, czego nie ma w źródle",
+   "quote": "This domain is for use in documentation examples",
+   "source": 2,
+   "where": "akapit 1",
+   "status": "VERIFIED"
+  }
+ ],
+ "tags": [
+  "sztuczna inteligencja"
+ ],
+ "sidebar": [
+  {
+   "date": "8 GRU",
+   "title": "Przykładowy tekst z bocznej kolumny",
+   "url": "#"
+  }
+ ]
+}

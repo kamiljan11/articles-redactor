@@ -1,0 +1,55 @@
+{
+ "_comment": "Copy to config.json and fill in. config.json is git-ignored. No secrets here: API keys go in environment variables.",
+ "portal": {
+  "name": "Twój Portal",
+  "logo_text": "TP",
+  "url": "https://example-portal.pl",
+  "search_url": "https://example-portal.pl/szukaj?q={q}",
+  "author_page_pattern": "https://example-portal.pl/autor/{slug}",
+  "editor_name": "redaktor prowadzący",
+  "publishes": "Szkic zostawiasz redakcji. Publikuje zawsze człowiek z redakcji."
+ },
+ "author": {
+  "name": "Imię Nazwisko",
+  "slug": "imie-nazwisko",
+  "role": "Specjalista od automatyzacji",
+  "bio": "Jedno zdanie o tym, czym się zajmujesz, takie jak w ramce autora na portalu.",
+  "page_url": "https://example-portal.pl/autor/imie-nazwisko",
+  "avatar": "",
+  "links": [
+   {"label": "twoja-strona.pl", "url": "https://twoja-strona.pl"}
+  ],
+  "approved_experience": [
+   "Tu wpisz zdania o swoim doświadczeniu, które wolno cytować w tekstach. Skill nie dopisze nic spoza tej listy."
+  ]
+ },
+ "reader": {
+  "region": "Twoje miasto i region",
+  "profile": "Dorosły z regionu, pracuje w biurze albo prowadzi małą firmę, nie zna się na temacie, czyta na telefonie.",
+  "knows": "Zna już czat AI, nie zna agentów i automatyzacji."
+ },
+ "topics": {
+  "series": "AI od podstaw",
+  "block": "AI, automatyzacja, cyfrowe bezpieczeństwo, e-usługi",
+  "avoid": ["polityka", "promocja cudzych firm i wydarzeń"],
+  "local_hooks": ["urząd miasta", "urząd wojewódzki", "uczelnie w regionie", "policja w regionie", "GUS: dane dla województwa"]
+ },
+ "sources": {
+  "never_cite": ["konkurencyjne portale informacyjne z regionu", "blogi i portale o AI"],
+  "never_cite_domains": ["example-competitor.pl"],
+  "first_hand": ["ustawy (ISAP, Dziennik Ustaw)", "BIP urzędów", "komunikaty instytucji", "raporty GUS, CBOS, NASK/CERT Polska", "dokumentacja producenta"]
+ },
+ "form": {
+  "title_chars": [75, 90],
+  "lead_chars": [180, 320],
+  "subheadings": 5,
+  "category": "Biznes",
+  "photo_caption": "Fot. Imię Nazwisko / Pexels",
+  "graphic_caption": "Grafika: Imię Nazwisko",
+  "ai_image_caption": "Ilustracja wygenerowana przez AI"
+ },
+ "paths": {
+  "workdir": "~/artykuly",
+  "topic_register": "~/artykuly/rejestr_tematow.md"
+ }
+}

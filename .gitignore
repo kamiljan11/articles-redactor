@@ -1,0 +1,12 @@
+config.json
+.env
+*.env
+vendor/
+out/
+__pycache__/
+*.pyc
+makieta*.html
+makieta*.txt
+fakty*.md
+fakty*.html
+.ruff_cache/
