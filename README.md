@@ -83,6 +83,21 @@ python3 tools/lt_check.py makieta.txt
 
 Format pliku artykułu pokazuje `examples/article.example.json`.
 
+## Słowniczek
+
+| pojęcie | znaczenie |
+|---|---|
+| tabela faktów | lista `facts` w `article.json`: twierdzenie z tekstu, dosłowny cytat ze źródła, numer źródła, miejsce, status |
+| VERIFIED | cytat jest w źródle (sprawdzone przez `--fetch` albo ręcznie z `manual_check`) |
+| UNVERIFIED | źródło nie potwierdza albo nie dało się go otworzyć; zdanie trzeba przepisać albo usunąć |
+| REMOVED | fakt wypadł z tekstu, wiersz zostaje jako ślad |
+| `manual_check` | zapis, kto i kiedy sprawdził cytat ręcznie (PDF, strona za blokadą) |
+| makieta | plik HTML z podglądem artykułu w układzie portalu, wszystko osadzone, działa offline |
+| zimny czytelnik | czytanie tekstu jak ktoś, kto nic nie wie o temacie (`checklist/cold-reader.md`) |
+| `approved_experience` | doświadczenia autora z `config.json`, które wolno wpisać do tekstu; innych się nie wymyśla |
+
+Kod wyjścia 2 w każdym narzędziu = jest błąd do poprawienia; komunikat mówi, który wiersz albo pole.
+
 ## Ograniczenia i założenia
 
 - Narzędzia są pisane pod teksty po polsku: lista wytartych fraz w `humanizer_check.py`, domyślny język LanguageTool (`--lang pl-PL`), polskie cudzysłowy. Dla innego języka trzeba podmienić listę fraz i podać `--lang`.

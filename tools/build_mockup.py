@@ -14,6 +14,7 @@ Links must be http(s); anything else is replaced by "#" and reported.
 Prints a check report (JSON). Hard errors -> exit code 2.
 """
 import base64
+import datetime
 import html
 import io
 import json
@@ -126,8 +127,10 @@ def validate(a):
     for key in ("title", "lead", "date", "hero", "body"):
         if key not in a:
             raise InputError(f"article.json: missing field {key!r} (see examples/article.example.json)")
-    if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(a["date"])):
-        raise InputError(f"article.json: date {a['date']!r} must be YYYY-MM-DD")
+    try:
+        datetime.date.fromisoformat(str(a["date"]))
+    except ValueError:
+        raise InputError(f"article.json: date {a['date']!r} must be a real date YYYY-MM-DD") from None
     for key in ("url", "alt", "caption"):
         if key not in a["hero"]:
             raise InputError(f"article.json: hero is missing {key!r}")

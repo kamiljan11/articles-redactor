@@ -150,6 +150,15 @@ class BuildMockup(unittest.TestCase):
             self.assertNotIn("Traceback", r.stderr)
 
 
+    def test_impossible_date_is_refused(self):
+        for bad in ("2026-00-15", "2026-13-01", "2026-02-30"):
+            with TempArticle(date=bad) as t:
+                r = build(t.path, t.root / "m.html")
+                self.assertEqual(r.returncode, 2, bad)
+                self.assertIn("must be a real date", r.stdout)
+                self.assertNotIn("Traceback", r.stderr)
+
+
 class FactTable(unittest.TestCase):
     def test_example_table_ok(self):
         with TempArticle() as t:
@@ -219,6 +228,34 @@ class FactTable(unittest.TestCase):
             self.assertIn("only http(s) sources are fetched", (t.root / "f.md").read_text(encoding="utf-8"))
 
 
+    def test_html_table_escapes_status_and_blocks_javascript(self):
+        with TempArticle() as t:
+            t.data["sources"][0]["url"] = "javascript:alert(1)"
+            t.data["facts"][0]["status"] = "<img src=x onerror=alert(1)>"
+            t.save()
+            r = facts(t.path, t.root / "f.md", "--html", t.root / "f.html")
+            self.assertEqual(r.returncode, 2)
+            page = (t.root / "f.html").read_text(encoding="utf-8")
+            self.assertNotIn("javascript:", page)
+            self.assertNotIn("<img", page)
+            self.assertNotIn("javascript:", (t.root / "f.md").read_text(encoding="utf-8"))
+            self.assertIn("is not http(s)", r.stderr)
+
+    def test_bad_json_and_null_quote_give_clear_errors(self):
+        with TempArticle() as t:
+            t.path.write_text("{not json", encoding="utf-8")
+            r = facts(t.path)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("cannot read", r.stderr)
+        with TempArticle() as t:
+            t.data["facts"][0]["quote"] = None
+            t.save()
+            r = facts(t.path)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("empty quote", r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
+
+
 class Humanizer(unittest.TestCase):
     def test_flags_dash_and_banned_phrase(self):
         with tempfile.TemporaryDirectory() as d:
@@ -229,6 +266,13 @@ class Humanizer(unittest.TestCase):
             self.assertIn("dash", out["hard_tells"])
             self.assertIn("banned_phrase", out["hard_tells"])
             self.assertIn("mean_len", out["stats"])
+
+    def test_counts_each_exclamation(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "t.txt"
+            f.write_text("Super! Naprawdę! Tak!\n", encoding="utf-8")
+            out = json.loads(run(TOOLS / "humanizer_check.py", f).stdout)
+            self.assertEqual(out["hard_tells"]["exclamations"], 3)
 
     def test_no_argument_prints_usage(self):
         r = run(TOOLS / "humanizer_check.py")
