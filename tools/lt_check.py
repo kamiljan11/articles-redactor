@@ -10,6 +10,7 @@ Starts the server on port LT_PORT (default 8081) if it is not running; it keeps 
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -46,6 +47,8 @@ def ensure_server():
     jar = find_jar()
     if not jar:
         sys.exit("LanguageTool not found: run ./setup.sh --languagetool or set LT_JAR")
+    if not shutil.which("java"):
+        sys.exit("java not found: install Java 17+ (e.g. sudo apt install default-jre)")
     subprocess.Popen(["java", "-cp", jar, "org.languagetool.server.HTTPServer", "--port", PORT],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(60):

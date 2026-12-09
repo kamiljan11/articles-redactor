@@ -9,203 +9,129 @@ import statistics
 import sys
 from pathlib import Path
 
+NOT_X_BUT_Y = [
+    r"\bto nie\b[^.]{0,60}[,.]\s*to\b",
+    r"\bnie tylko\b[^.]{0,80}\b(ale|lecz)\b",
+    r"\bnie chodzi o\b[^.]{0,80}\b(lecz|ale|tylko)\b",
+    r"\bnie\s+\w+[^.]{0,40},\s*(lecz|tylko)\b",
+    r"\bnot (just|only|merely)\b",
+    r"\bit'?s not\b[^.]{0,50}\bit'?s\b",
+    r"\bthis (does not|doesn't) mean\b",
+    r"\brather than\b",
+]
+BANNED = [
+    "warto (zauważyć|podkreślić|pamiętać|zaznaczyć)", "co więcej", "nie da się ukryć", "jedno jest pewne",
+    "podsumowując", "w dzisiejszych czasach", "w dzisiejszym świecie", "w erze cyfrowej", "na przestrzeni",
+    "w kontekście", "kluczow\\w+", "istotn\\w+", "niezwykle", "kompleksow\\w+", "innowacyjn\\w+", "przełomow\\w+",
+    "dedykowan\\w+", "pochylić się", "stanowi\\w*", "pozwala na", "umożliwia\\w*", "zapewnia\\w*",
+    "przyczynia\\w* się", "odgrywa\\w*", "po prostu", "wprost",
+    "delve", "tapestry", "landscape", "leverage", "seamless\\w*", "robust", "unlock", "elevate", "pivotal",
+    "crucial", "showcas\\w+", "underscore\\w*", "testament", "vibrant", "meticulous\\w*", "game-?changer",
+    "here's the thing", "at the end of the day", "let's dive", "in today's", "genuinely", "honestly", "actually",
+    "notably", "importantly", "ultimately", "essentially",
+]
+HARD_TELLS = ("dash", "not_x_but_y", "banned_phrase", "fragment_row", "callback_ending", "then_now_symmetry",
+              "anaphora", "exclamations", "straight_quotes_in_polish")
+TARGETS = {"mean_len": (11, 14), "cv_pct": (60, 999), "short_le6_pct": (18, 25), "long_ge25_pct": (0, 8),
+           "nominal_per100": (0, 3.5)}
+
+
+def sentences(text):
+    return [x.strip() for x in re.split(r"(?<=[.!?…])\s+(?=[„\"(A-ZĄĆĘŁŃÓŚŹŻ0-9])", text) if x.strip()]
+
+
+def word_count(text):
+    return len(re.findall(r"[\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]+(?:[-'][\w]+)*", text))
+
+
+def trigrams(text):
+    words = re.findall(r"\w+", text.lower())
+    return {" ".join(words[i:i + 3]) for i in range(len(words) - 2)}
+
+
+def find_all(patterns, text, flags: int = re.IGNORECASE):
+    return [m.group(0) for p in patterns for m in re.finditer(p, text, flags)]
+
+
+def detect_phrases(text):
+    """Word-level tells: dashes, not-X-but-Y, banned words, anaphora, then/now, metaphors, triads."""
+    dashes = [text[max(0, m.start() - 30):m.end() + 30].replace("\n", " ")
+              for m in re.finditer(r"—|–| -- | - ", text)]
+    return {
+        "dash": dashes,
+        "not_x_but_y": find_all(NOT_X_BUT_Y, text),
+        "banned_phrase": find_all([r"\b" + b + r"\b" for b in BANNED], text),
+        "anaphora": find_all([r"\b(\w+ \w+) \w+(?: \w+)?, \1\b"], text),
+        "then_now_symmetry": [m[:80] for m in find_all([r"\bkiedyś\b[^.]*\.\s*(dziś|teraz)\b"], text)],
+        "metaphor_check": find_all([r"\b(stał[aoy]? się|to jak|jest jak|is like|became)\b[^.]{0,50}"], text),
+        "triad_check": find_all([r"\b\w+, \w+(?: \w+)? (i|oraz|and|or|lub|albo) \w+\b"], text, 0),
+    }
+
+
+def detect_structure(paragraphs, sents, lengths):
+    """Shape tells: rows of fragments, punchy paragraph closers, one-line paragraphs, callback endings."""
+    fragment_rows, run = [], []
+    for sentence, n in zip(sents, lengths):
+        run = run + [sentence] if n <= 4 else []
+        if len(run) == 3:
+            fragment_rows.append(" ".join(run))
+    closers = []
+    for para in paragraphs:
+        ss = sentences(para)
+        if len(ss) > 1 and word_count(ss[-1]) <= 7:
+            closers.append(ss[-1])
+    one_liners = [p for p in paragraphs if len(sentences(p)) == 1 and word_count(p) <= 14]
+    callback = []
+    if len(paragraphs) > 2:
+        common = trigrams(paragraphs[0]) & trigrams(paragraphs[-1])
+        if common:
+            callback.append(sorted(common)[:3])
+    return {"fragment_row": fragment_rows, "paragraph_closer_check": closers, "one_line_paragraph": one_liners,
+            "callback_ending": callback}
+
+
+def detect_typography(text):
+    straight = re.search(r"\"[^\"]+\"", text)
+    polish = re.search(r"[ąćęłńóśźż]", text)
+    return {"straight_quotes_in_polish": [straight.group(0)] if straight and polish else [],
+            "exclamations": [m.group(0) for m in re.finditer(r"[^.!?\n]*!", text)]}
+
+
+def rhythm_stats(text, sents, lengths):
+    words = sum(lengths)
+    mean = statistics.mean(lengths)
+    return {
+        "words": words,
+        "sentences": len(sents),
+        "mean_len": round(mean, 1),
+        "cv_pct": round(statistics.pstdev(lengths) / mean * 100 if mean else 0),
+        "short_le6_pct": round(sum(n <= 6 for n in lengths) / len(lengths) * 100),
+        "long_ge25_pct": round(sum(n >= 25 for n in lengths) / len(lengths) * 100),
+        "nominal_per100": round(len(re.findall(r"\b\w+(anie|enie|ość|acja|acji|aniu|eniu|ości)\b", text,
+                                               re.IGNORECASE)) / max(words, 1) * 100, 1),
+        "questions_per1000": round(text.count("?") / max(words, 1) * 1000, 1),
+    }
+
+
+def scan(text, article=False):
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n|\n", text) if p.strip()]
+    sents = [s for p in paragraphs for s in sentences(p)]
+    lengths = [word_count(s) for s in sents] or [0]
+    hits = {**detect_phrases(text), **detect_structure(paragraphs, sents, lengths), **detect_typography(text)}
+    hits = {k: v for k, v in hits.items() if v}
+    stats = rhythm_stats(text, sents, lengths)
+    targets = {**TARGETS, "questions_per1000": (2, 5)} if article else {}
+    off = {k: stats[k] for k, (lo, hi) in targets.items() if not lo <= stats[k] <= hi}
+    hard = {k: len(v) for k, v in hits.items() if k in HARD_TELLS}
+    return {"verdict": "CLEAN" if not hard and not off else "FIX", "hard_tells": hard, "rhythm_off_target": off,
+            "stats": stats, "review_candidates": hits}
+
 
 def main():
     if len(sys.argv) < 2 or not Path(sys.argv[1]).is_file():
         sys.exit("usage: humanizer_check.py text.txt [--article]")
-    t = Path(sys.argv[1]).read_text(encoding="utf-8")
-    article = "--article" in sys.argv
-    paras = [p.strip() for p in re.split(r"\n\s*\n|\n", t) if p.strip()]
-
-    def sents(s):
-        return [x.strip() for x in re.split(r"(?<=[.!?…])\s+(?=[„\"(A-ZĄĆĘŁŃÓŚŹŻ0-9])", s) if x.strip()]
-
-    S = [x for p in paras for x in sents(p)]
-
-    def wc(s):
-        return len(re.findall(r"[\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]+(?:[-'][\w]+)*", s))
-
-    L = [wc(s) for s in S] or [0]
-    hits = {}
-
-    def add(k, v):
-        if v:
-            hits.setdefault(k, []).append(v)
-
-    # dashes
-    for m in re.finditer(r"—|–| -- | - ", t):
-        add("dash", t[max(0, m.start() - 30) : m.end() + 30].replace("\n", " "))
-    # not-X-but-Y (PL/EN)
-    NXY = [
-        r"\bto nie\b[^.]{0,60}[,.]\s*to\b",
-        r"\bnie tylko\b[^.]{0,80}\b(ale|lecz)\b",
-        r"\bnie chodzi o\b[^.]{0,80}\b(lecz|ale|tylko)\b",
-        r"\bnie\s+\w+[^.]{0,40},\s*(lecz|tylko)\b",
-        r"\bnot (just|only|merely)\b",
-        r"\bit'?s not\b[^.]{0,50}\bit'?s\b",
-        r"\bthis (does not|doesn't) mean\b",
-        r"\brather than\b",
-    ]
-    for p in NXY:
-        for m in re.finditer(p, t, re.IGNORECASE):
-            add("not_x_but_y", m.group(0))
-    # banned phrases
-    BAN = [
-        "warto (zauważyć|podkreślić|pamiętać|zaznaczyć)",
-        "co więcej",
-        "nie da się ukryć",
-        "jedno jest pewne",
-        "podsumowując",
-        "w dzisiejszych czasach",
-        "w dzisiejszym świecie",
-        "w erze cyfrowej",
-        "na przestrzeni",
-        "w kontekście",
-        "kluczow\\w+",
-        "istotn\\w+",
-        "niezwykle",
-        "kompleksow\\w+",
-        "innowacyjn\\w+",
-        "przełomow\\w+",
-        "dedykowan\\w+",
-        "pochylić się",
-        "stanowi\\w*",
-        "pozwala na",
-        "umożliwia\\w*",
-        "zapewnia\\w*",
-        "przyczynia\\w* się",
-        "odgrywa\\w*",
-        "po prostu",
-        "wprost",
-        "delve",
-        "tapestry",
-        "landscape",
-        "leverage",
-        "seamless\\w*",
-        "robust",
-        "unlock",
-        "elevate",
-        "pivotal",
-        "crucial",
-        "showcas\\w+",
-        "underscore\\w*",
-        "testament",
-        "vibrant",
-        "meticulous\\w*",
-        "game-?changer",
-        "here's the thing",
-        "at the end of the day",
-        "let's dive",
-        "in today's",
-        "genuinely",
-        "honestly",
-        "actually",
-        "notably",
-        "importantly",
-        "ultimately",
-        "essentially",
-    ]
-    for b in BAN:
-        for m in re.finditer(r"\b" + b + r"\b", t, re.IGNORECASE):
-            add("banned_phrase", m.group(0))
-    # fragment rows: 3+ consecutive sentences <=4 words
-    run = []
-    for s, n in zip(S, L):
-        run = run + [s] if n <= 4 else []
-        if len(run) == 3:
-            add("fragment_row", " ".join(run))
-    # anaphora inside a sentence: "ten sam głos, ten sam sposób"
-    for m in re.finditer(r"\b(\w+ \w+) \w+(?: \w+)?, \1\b", t, re.IGNORECASE):
-        add("anaphora", m.group(0))
-    # paragraph closers: short last sentence (<=7 words) of a multi-sentence paragraph
-    for p_ in paras:
-        ss = sents(p_)
-        if len(ss) > 1 and wc(ss[-1]) <= 7:
-            add("paragraph_closer_check", ss[-1])
-    # kiedyś/dziś symmetry and aphorism-ish "X stał(a) się ... jak"
-    for m in re.finditer(r"\bkiedyś\b[^.]*\.\s*(dziś|teraz)\b", t, re.IGNORECASE):
-        add("then_now_symmetry", m.group(0)[:80])
-    for m in re.finditer(r"\b(stał[aoy]? się|to jak|jest jak|is like|became)\b[^.]{0,50}", t, re.IGNORECASE):
-        add("metaphor_check", m.group(0))
-    # one-sentence paragraphs (closers)
-    for p in paras:
-        if len(sents(p)) == 1 and wc(p) <= 14:
-            add("one_line_paragraph", p)
-    # triads "a, b i c"
-    for m in re.finditer(r"\b\w+, \w+(?: \w+)? (i|oraz|and|or|lub|albo) \w+\b", t):
-        add("triad_check", m.group(0))
-
-    # callback ending: last paragraph shares 3+ word n-gram with first paragraph
-    def grams(s, n=3):
-        w = re.findall(r"\w+", s.lower())
-        return {" ".join(w[i : i + n]) for i in range(len(w) - n + 1)}
-
-    if len(paras) > 2:
-        common = grams(paras[0]) & grams(paras[-1])
-        if common:
-            add("callback_ending", sorted(common)[:3])
-    # typography
-    straight = re.search(r"\"[^\"]+\"", t)
-    if straight and re.search(r"[ąćęłńóśźż]", t):
-        add("straight_quotes_in_polish", straight.group(0))
-    add("exclamations", t.count("!") or None)
-    # stats
-    W = sum(L)
-    mean = statistics.mean(L)
-    cv = (statistics.pstdev(L) / mean * 100) if mean else 0
-    short = sum(n <= 6 for n in L) / len(L) * 100
-    long_ = sum(n >= 25 for n in L) / len(L) * 100
-    nom = len(re.findall(r"\b\w+(anie|enie|ość|acja|acji|aniu|eniu|ości)\b", t, re.IGNORECASE)) / max(W, 1) * 100
-    q = t.count("?") / max(W, 1) * 1000
-    stats = {
-        "words": W,
-        "sentences": len(S),
-        "mean_len": round(mean, 1),
-        "cv_pct": round(cv),
-        "short_le6_pct": round(short),
-        "long_ge25_pct": round(long_),
-        "nominal_per100": round(nom, 1),
-        "questions_per1000": round(q, 1),
-    }
-    targets = {
-        "mean_len": (11, 14),
-        "cv_pct": (60, 999),
-        "short_le6_pct": (18, 25),
-        "long_ge25_pct": (0, 8),
-        "nominal_per100": (0, 3.5),
-    }
-    if article:
-        targets["questions_per1000"] = (2, 5)
-    off = {k: stats[k] for k, (lo, hi) in targets.items() if not lo <= stats[k] <= hi} if article else {}
-    hard = {
-        k: len(v)
-        for k, v in hits.items()
-        if k
-        in (
-            "dash",
-            "not_x_but_y",
-            "banned_phrase",
-            "fragment_row",
-            "callback_ending",
-            "then_now_symmetry",
-            "anaphora",
-            "exclamations",
-            "straight_quotes_in_polish",
-        )
-    }
-    print(
-        json.dumps(
-            {
-                "verdict": "CLEAN" if not hard and not off else "FIX",
-                "hard_tells": hard,
-                "rhythm_off_target": off,
-                "stats": stats,
-                "review_candidates": {k: v for k, v in hits.items()},
-            },
-            ensure_ascii=False,
-            indent=1,
-        )
-    )
+    text = Path(sys.argv[1]).read_text(encoding="utf-8")
+    print(json.dumps(scan(text, "--article" in sys.argv), ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

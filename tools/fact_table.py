@@ -69,8 +69,40 @@ def load_never_cite(config_path=None):
     return []
 
 
+def safe_url(url):
+    """Only http(s) links reach the tables; javascript:, data:, file: become "#"."""
+    return url if isinstance(url, str) and re.match(r"^https?://[^\s\"'<>()]+$", url) else "#"
+
+
+def load_article(path):
+    try:
+        a = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        sys.exit(f"cannot read {path}: {e}")
+    if not isinstance(a, dict):
+        sys.exit(f"{path}: top level must be a JSON object")
+    sources, facts = a.get("sources", []), a.get("facts", [])
+    if not isinstance(sources, list) or not all(isinstance(s, dict) for s in sources):
+        sys.exit(f"{path}: sources must be a list of objects {{label, url}}")
+    if not isinstance(facts, list) or not all(isinstance(f, dict) for f in facts):
+        sys.exit(f"{path}: facts must be a list of objects (see examples/article.example.json)")
+    return a, sources, facts
+
+
 def cell(s):
     return str(s).replace("|", "\\|").replace("\n", " ")
+
+
+def html_row(k, f, sources):
+    """One <tr>; every value from article.json is escaped, links are http(s) only, status class is from a fixed set."""
+    def e(key):
+        return html.escape(str(f.get(key) or ""), quote=True)
+    src = sources[f["source"] - 1]
+    status = f.get("status") if f.get("status") in STATUSES else "INVALID"
+    return (f"<tr><td>{k}</td><td>{e('claim')}</td><td>„{e('quote')}”</td>"
+            f"<td><a href=\"{html.escape(safe_url(src.get('url')), quote=True)}\" rel=\"noopener\">({f['source']}) "
+            f"{html.escape(str(src.get('label', '')), quote=True)}</a></td><td>{e('where')}</td>"
+            f"<td class=\"{status}\">{e('status')}</td><td>{e('check')}</td></tr>")
 
 
 def main():
@@ -90,9 +122,8 @@ def main():
         del args[i:i + 2]
     if not args:
         sys.exit(__doc__)
-    a = json.loads(Path(args[0]).read_text(encoding="utf-8"))
+    a, sources, facts = load_article(args[0])
     md_out = args[1] if len(args) > 1 else None
-    sources, facts = a.get("sources", []), a.get("facts", [])
     errors, warns = [], []
 
     used = {int(n) for n in re.findall(r"\[\[(\d+)\]\]", json.dumps(a.get("body", []), ensure_ascii=False))}
@@ -101,13 +132,15 @@ def main():
         errors.append(f"footnote [[{n}]] has no fact with a quote")
     banned = load_never_cite(config_path)
     for i, s in enumerate(sources, 1):
-        host = urllib.parse.urlparse(s.get("url", "")).netloc.lower()
+        if safe_url(s.get("url")) == "#":
+            errors.append(f"source {i}: url {s.get('url')!r} is not http(s)")
+        host = urllib.parse.urlparse(str(s.get("url", ""))).netloc.lower()
         if any(host == d or host.endswith("." + d) for d in banned):
             errors.append(f"source {i} ({host}) is on the never-cite list: find the first-hand original")
 
     cache = {}
     for k, f in enumerate(facts, 1):
-        if not f.get("quote", "").strip():
+        if not str(f.get("quote") or "").strip():
             errors.append(f"fact {k}: empty quote (copy the exact words from the source)")
         n = f.get("source")
         if not isinstance(n, int) or not 1 <= n <= len(sources):
@@ -144,9 +177,10 @@ def main():
     rows = [head, sep]
     for k, f in enumerate(facts, 1):
         n = f.get("source")
-        src = sources[n - 1] if isinstance(n, int) and 1 <= n <= len(sources) else {"label": "?", "url": ""}
-        row = (f"| {k} | {cell(f.get('claim', ''))} | „{cell(f.get('quote', ''))}” | ({n}) [{cell(src['label'])}]({src['url']}) "
-               f"| {cell(f.get('where', ''))} | {f.get('status', '')} |")
+        src = sources[n - 1] if isinstance(n, int) and 1 <= n <= len(sources) else {}
+        link = f"[{cell(src.get('label', '?'))}]({safe_url(src.get('url'))})"
+        row = (f"| {k} | {cell(f.get('claim', ''))} | „{cell(f.get('quote', ''))}” | ({n}) {link} "
+               f"| {cell(f.get('where', ''))} | {cell(f.get('status', ''))} |")
         if fetch:
             row += f" {cell(f.get('check', ''))} |"
         rows.append(row)
@@ -157,12 +191,8 @@ def main():
         print(table)
 
     if html_out:
-        trs = "".join(
-            f"<tr><td>{k}</td><td>{html.escape(f.get('claim', ''))}</td><td>„{html.escape(f.get('quote', ''))}”</td>"
-            f"<td><a href=\"{html.escape(sources[f['source'] - 1]['url'])}\">({f['source']}) "
-            f"{html.escape(sources[f['source'] - 1]['label'])}</a></td><td>{html.escape(f.get('where', ''))}</td>"
-            f"<td class=\"{f.get('status', '')}\">{f.get('status', '')}</td><td>{html.escape(f.get('check', ''))}</td></tr>"
-            for k, f in enumerate(facts, 1) if isinstance(f.get("source"), int) and 1 <= f["source"] <= len(sources))
+        trs = "".join(html_row(k, f, sources) for k, f in enumerate(facts, 1)
+                      if isinstance(f.get("source"), int) and 1 <= f["source"] <= len(sources))
         Path(html_out).write_text(
             "<!DOCTYPE html><html lang=\"pl\"><meta charset=\"utf-8\"><title>Weryfikacja faktów</title>"
             "<style>body{font-family:system-ui;margin:24px}table{border-collapse:collapse;width:100%}"
