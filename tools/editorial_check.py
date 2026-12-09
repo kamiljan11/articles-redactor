@@ -200,7 +200,7 @@ def check(article, cfg, article_path, series_dir=None):
     validate(article)
     text = article_text(article)
     stops, warns = [], []
-    missing = [k for k in RULE_KEYS if k not in rules]  # absent = forgotten; an empty string = switched off on purpose
+    missing = [k for k in (*RULE_KEYS, "photo_places") if k not in rules]  # absent = forgotten; an empty string = switched off on purpose
     if missing:
         warns.append(f"Brak reguł editorial.{', editorial.'.join(missing)} w konfiguracji: te kontrole są wyłączone. "
                      "Skopiuj sekcję editorial z przykładowej konfiguracji.")
