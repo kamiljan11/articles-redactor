@@ -162,7 +162,7 @@ class BuildMockup(unittest.TestCase):
             self.assertEqual(page.count('href="https://example-portal.pl/onload'), 1)
 
     def test_impossible_date_is_refused(self):
-        for bad in ("2026-00-15", "2026-13-01", "2026-02-30"):
+        for bad in ("2026-00-15", "2026-13-01", "2026-02-30", "20261209", "2026-W50-3"):
             with TempArticle(date=bad) as t:
                 r = build(t.path, t.root / "m.html")
                 self.assertEqual(r.returncode, 2, bad)
@@ -187,6 +187,24 @@ class FactTable(unittest.TestCase):
             r = facts(t.path)
             self.assertEqual(r.returncode, 2)
             self.assertIn("footnote [[2]] has no fact", r.stderr)
+
+    def test_footnote_backed_only_by_removed_fact_fails(self):
+        a = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        fs = [dict(f) for f in a["facts"]]
+        for f in fs:
+            if f["source"] == 2:
+                f["status"] = "REMOVED"
+        with TempArticle(facts=fs) as t:
+            r = facts(t.path)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("footnote [[2]] has no fact", r.stderr)
+
+    def test_footnote_backed_only_by_unverified_fact_warns(self):
+        a = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        fs = [dict(f, status="UNVERIFIED") if f["source"] == 2 else f for f in a["facts"]]
+        with TempArticle(facts=fs) as t:
+            r = facts(t.path)
+            self.assertIn("footnote [[2]] is backed only by UNVERIFIED", r.stderr + r.stdout)
 
     def test_empty_quote_and_bad_status_fail(self):
         bad = [{"claim": "x", "quote": "", "source": 1, "status": "OK"},
