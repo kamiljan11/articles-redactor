@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makieta: {{TITLE_SHORT}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0a2471; --navy-2:#13307f; --blue:#1d5fd6; --ink:#0a2471; --text:#1b2a4e;
+  --muted:#5b6b8c; --line:#e3e8f2; --bg:#f4f6fb; --card:#ffffff; --soft:#eef3fc;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:Figtree,system-ui,sans-serif;font-size:16px;line-height:1.75}
+a{color:inherit;text-decoration:none}
+.mock{background:#fff4d6;color:#6b4e00;font-size:13px;text-align:center;padding:6px 16px;border-bottom:1px solid #f0dca0}
+.ticker{background:var(--navy);color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;display:flex;align-items:center;height:30px}
+.ticker .live{position:relative;z-index:2;background:var(--blue);padding:0 10px;height:100%;display:flex;align-items:center;letter-spacing:.06em;flex:none}
+.ticker .live::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;margin-right:7px}
+.ticker .runwrap{overflow:hidden;flex:1;height:100%;display:flex;align-items:center}
+.ticker .run{display:flex;gap:42px;padding-left:24px;animation:run 45s linear infinite}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.hbar{display:flex;align-items:center;height:64px;gap:28px}
+.logo{display:flex;flex-direction:column;line-height:1}
+.logo b{font-family:Lora,serif;font-size:30px;letter-spacing:-1px;color:var(--navy)}
+.logo b span{color:var(--blue)}
+.logo small{font-size:9px;color:var(--navy);font-weight:600;margin-top:1px}
+nav.main{display:flex;gap:22px;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#3b4d7a}
+.hright{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn{font-size:13px;font-weight:700;border-radius:6px;padding:8px 12px;border:1px solid var(--line);background:#fff;color:var(--navy)}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ico{width:34px;height:34px;display:grid;place-items:center;border-radius:6px;color:var(--navy)}
+.crumbs{font-size:12.5px;color:var(--muted);padding:18px 0 10px}
+.crumbs span{margin:0 6px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start;padding-bottom:60px}
+article{position:relative}
+.cat{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--blue);text-transform:uppercase}
+h1{font-family:Lora,serif;color:var(--ink);font-size:36px;line-height:1.22;margin:6px 0 14px;font-weight:700}
+.lead{font-size:17px;color:var(--muted);line-height:1.7;margin:0 0 18px}
+.meta{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:14px}
+.avatar{object-fit:cover;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#9fb3dc,#48609b);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.meta .who{color:var(--navy);font-weight:700}
+.share{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em}
+.share i{width:28px;height:28px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--navy);background:#fff}
+.rail{position:absolute;left:-58px;top:190px;display:flex;flex-direction:column;gap:14px;background:#fff;border-radius:20px;padding:12px 8px;box-shadow:0 2px 10px rgba(10,36,113,.08)}
+.rail svg{width:18px;height:18px;stroke:var(--navy);fill:none;stroke-width:1.8}
+figure{margin:22px 0 0}
+.hero{border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:linear-gradient(135deg,#0a2471 0%,#1d5fd6 60%,#7fb0ff 100%);position:relative}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+figcaption{font-size:13px;color:var(--muted);padding:8px 2px 0;line-height:1.5}
+.inbody{margin:6px 0 26px}.inbody img{width:100%;border-radius:10px;display:block;aspect-ratio:3/2;object-fit:cover}
+.toc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:26px 0}
+.toc h4{font-family:Lora,serif;font-size:15px;letter-spacing:.08em;margin:0 0 10px;color:var(--navy)}
+.toc a{display:flex;gap:14px;padding:5px 0;color:var(--blue);font-size:15px}
+.toc a b{color:var(--navy);font-weight:700;width:22px}
+.body p{margin:0 0 18px}
+.body h2{font-family:Lora,serif;color:var(--ink);font-size:24px;line-height:1.3;margin:34px 0 12px;padding-top:4px}
+.body ol{padding-left:22px;margin:0 0 18px}
+.body ol li{margin-bottom:10px;padding-left:4px}
+.read{display:flex;gap:18px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:26px 0}
+.read .thumb{width:170px;flex:none;aspect-ratio:16/10;border-radius:8px;background:linear-gradient(135deg,#c9d4ea,#8ea3cc)}
+.read small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--blue);margin-bottom:4px}
+.read strong{font-family:Lora,serif;font-size:17px;line-height:1.4;color:var(--ink)}
+.q{border-left:4px solid #b3202f;padding:4px 0 4px 18px;margin:24px 0;font-family:Lora,serif;font-size:20px;line-height:1.5;color:var(--ink)}
+.body p a{color:var(--blue);text-decoration:underline}
+.ad{border:1px dashed #c4cde0;border-radius:10px;color:#9aa6bf;font-size:11px;letter-spacing:.1em;text-align:center;padding:38px 0;margin:28px 0}
+.bio{font-style:italic;color:var(--muted);font-size:15px;border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
+.sources{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;font-size:14px;line-height:1.6}.sources h4{font-family:Lora,serif;color:var(--ink);font-size:16px;margin:0 0 8px}.sources ol{margin:0;padding-left:20px}.sources li{margin-bottom:4px}.sources a{color:var(--blue);text-decoration:underline}
+.authorbox{display:flex;gap:18px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:24px}
+.authorbox img{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none}
+.authorbox small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--blue)}
+.authorbox .an{font-family:Lora,serif;font-size:19px;font-weight:700;color:var(--ink)}
+.authorbox .role{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.authorbox p{font-size:15px;line-height:1.55;margin:0 0 8px}
+.authorbox .links{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;font-weight:600}
+.authorbox .links a{color:var(--blue);text-decoration:underline}
+.fn{font-size:.62em;line-height:0;vertical-align:super;margin-left:1px;font-weight:600}.fn a{color:#9aa3b5;text-decoration:none}.fn a:hover{color:var(--blue)}
+.sources li:target{background:#fff6d6}
+.tags{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+.tags a{font-size:13px;font-weight:600;color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+aside{display:flex;flex-direction:column;gap:18px;position:sticky;top:80px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.box.contact{background:#dde8fb;border-color:#c9d8f4;position:relative;overflow:hidden}
+.box.contact::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.35)}
+.box h3{font-family:Lora,serif;color:var(--ink);font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--navy);padding-bottom:8px}
+.box.contact h3{border:0;padding:0}
+.box h3 small{font-family:Figtree;font-size:12px;font-weight:600;color:var(--navy)}
+.soc{display:flex;gap:8px}
+.soc i{width:32px;height:32px;border-radius:6px;background:var(--navy);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.news{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.news:last-child{border:0}
+.news .t{width:74px;flex:none;aspect-ratio:3/2;border-radius:6px;background:linear-gradient(135deg,#d6deee,#aebcd8)}
+.news small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;letter-spacing:.05em}
+.news span{font-family:Lora,serif;font-size:14px;line-height:1.35;color:var(--ink)}
+footer{background:var(--navy);color:#c7d2ee;font-size:13px;padding:26px 0}
+@media (max-width:1100px){.rail{display:none}}
+@media (max-width:980px){.grid{grid-template-columns:1fr}aside{position:static}nav.main{display:none}.btn:not(.primary){display:none}}
+@media (max-width:560px){h1{font-size:27px}.lead{font-size:16px}.share span{display:none}.read{flex-direction:column;align-items:stretch}.read .thumb{width:100%}.hright .btn.primary{padding:7px 9px;font-size:12px}}
+</style>
+</head>
+<body>
+
+<div class="mock">Makieta podglądowa szkicu artykułu. Nie jest to opublikowana strona {{PORTAL_NAME}}.</div>
+
+<div class="ticker"><div class="live">NA ŻYWO</div>
+  <div class="runwrap"><div class="run">{{TICKER}}</div></div>
+</div>
+
+<header><div class="wrap hbar">
+  <a class="logo" href="#"><b>{{PORTAL_LOGO}}</b><small>{{PORTAL_NAME}}</small></a>
+  <nav class="main"><a href="#">WIADOMOŚCI ▾</a><a href="#">WYDARZENIA</a><a href="#">WYWIADY</a><a href="#">REDAKCJA</a></nav>
+  <div class="hright">
+    <a class="btn primary" href="#">✎ Napisz do redakcji</a>
+    <a class="btn" href="#">Zaloguj się</a>
+    <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+    <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span>
+  </div>
+</div></header>
+
+<div class="wrap">
+  <div class="crumbs">Strona główna<span>›</span>{{CATEGORY}}<span>›</span>{{TITLE}}</div>
+
+  <div class="grid">
+  <article>
+    <div class="rail" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M7 10v11H4V10zM7 10l4-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 17.6 21H7"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>
+    </div>
+
+    <div class="cat">{{CATEGORY}}</div>
+    <h1>{{TITLE}}</h1>
+    <p class="lead">{{LEAD}}</p>
+    <div class="meta">
+      <img class="avatar" src="{{AVATAR}}" alt="{{AUTHOR_NAME}}"><a class="who" href="{{AUTHOR_URL}}">{{AUTHOR_NAME}}</a><span>· {{DATE_PL}}</span>
+      <div class="share"><span>UDOSTĘPNIJ</span><i>f</i><i>𝕏</i><i>in</i><i>🔗</i></div>
+    </div>
+
+    <figure>
+      <div class="hero"><img src="{{HERO_SRC}}" alt="{{HERO_ALT}}"></div>
+      <figcaption>{{HERO_CAPTION}}</figcaption>
+    </figure>
+
+    <div class="toc">
+      <h4>SPIS TREŚCI</h4>{{TOC}}</div>
+
+    <div class="body">
+{{BODY}}
+      <div class="sources"><h4>Źródła</h4><ol>{{SOURCES}}</ol></div>
+      <div class="authorbox" id="autor">
+        <img src="{{AVATAR}}" alt="{{AUTHOR_NAME}}">
+        <div>
+          <small>AUTOR</small>
+          <a class="an" href="{{AUTHOR_URL}}">{{AUTHOR_NAME}}</a>
+          <div class="role">{{AUTHOR_ROLE}}</div>
+          <p>{{AUTHOR_BIO}}</p>
+          <div class="links">{{AUTHOR_LINKS}}<a href="{{AUTHOR_URL}}">Wszystkie artykuły autora →</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tags">{{TAGS}}</div>
+  </article>
+
+  <aside>
+    <div class="box contact"><h3>Bądźmy w kontakcie</h3><div class="soc"><i>f</i><i>ig</i><i>tt</i><i>▶</i></div></div>
+    <div class="box"><h3>Najnowsze <small>Więcej</small></h3>
+{{SIDEBAR}}
+    </div>
+  </aside>
+  </div>
+</div>
+
+<footer><div class="wrap">Makieta podglądowa przygotowana do rozmowy z redakcją. Treść to szkic autora.</div></footer>
+</body>
+</html>
