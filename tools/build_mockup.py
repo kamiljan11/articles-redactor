@@ -176,8 +176,8 @@ def cmd_build(src, out, cfg):
                              for s in side)
     name = portal.get("name", "Portal")
     ticker = "".join(f"<span>{html.escape(s['title'])}</span>" for s in side) * 2 or f"<span>{html.escape(name)}</span>"
-    links = "".join(f'<a href="{html.escape(l["url"])}" rel="noopener">{html.escape(l["label"])}</a>'
-                    for l in author.get("links", []))
+    links = "".join(f'<a href="{html.escape(link["url"])}" rel="noopener">{html.escape(link["label"])}</a>'
+                    for link in author.get("links", []))
     rep = {
         "{{TITLE_SHORT}}": html.escape(a["title"].split(".")[0]), "{{TITLE}}": html.escape(a["title"]),
         "{{CATEGORY}}": html.escape(a.get("category", "")), "{{LEAD}}": html.escape(a["lead"]),
