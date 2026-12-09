@@ -8,6 +8,11 @@ REPO="$(cd "$(dirname "$0")" && pwd)"
 SKILLS="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
 LT_VERSION="6.6"
 LT_URL="https://languagetool.org/download/LanguageTool-${LT_VERSION}.zip"
+# Content hash of the unpacked LanguageTool 6.6 tree (path + sha256 of every file, C-locale order).
+# A tampered or truncated download does not match and is discarded before anything runs it.
+LT_TREE_SHA256="01fcd1a3bad71dd93ca84a4637a2f1e99f3bc906ac4f2e5dd12df495ef574147"
+
+tree_sha() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1); }
 
 ok()   { printf '  [ok] %s\n' "$1"; }
 warn() { printf '  [!]  %s\n' "$1"; }
@@ -16,7 +21,8 @@ echo "1/4 Python"
 command -v python3 >/dev/null || { echo "  python3 is required (3.9+)"; exit 1; }
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' || { echo "  python3 3.9+ required"; exit 1; }
 ok "$(python3 --version)"
-python3 -c 'import PIL' 2>/dev/null && ok "Pillow (images get resized)" || warn "Pillow missing: optional, mockups just get bigger (pip install pillow)"
+if python3 -c 'import PIL' 2>/dev/null; then ok "Pillow (images get resized)"
+else warn "Pillow missing: optional, mockups just get bigger (pip install pillow)"; fi
 
 echo "2/4 config.json"
 if [ -e "$REPO/config.json" ]; then ok "config.json exists, not touched"
@@ -31,12 +37,22 @@ grep -q 'REPO' "$REPO/skill/SKILL.md" && ok "skill paths use \$REPO = $REPO"
 echo "4/4 LanguageTool (local grammar check, optional)"
 if ls "$REPO"/vendor/LanguageTool-*/languagetool-server.jar >/dev/null 2>&1; then ok "already in vendor/"
 elif [ "${1:-}" = "--languagetool" ]; then
-  command -v java >/dev/null || { warn "java (17+) missing: install a JDK first, e.g. sudo apt install default-jre"; exit 1; }
+  for c in java curl unzip sha256sum; do
+    command -v "$c" >/dev/null || { warn "$c missing (java 17+: sudo apt install default-jre; others: sudo apt install curl unzip coreutils)"; exit 1; }
+  done
   mkdir -p "$REPO/vendor"
+  tmp="$(mktemp -d "$REPO/vendor/.lt-download.XXXXXX")"
+  trap 'rm -rf "$tmp"' EXIT
   echo "  downloading $LT_URL"
-  curl -fL --proto '=https' -o "$REPO/vendor/lt.zip" "$LT_URL"
-  (cd "$REPO/vendor" && unzip -q lt.zip && rm lt.zip)
-  ok "LanguageTool $LT_VERSION in vendor/"
+  curl -fL --proto '=https' --connect-timeout 20 --max-time 900 --retry 2 -o "$tmp/lt.zip" "$LT_URL"
+  unzip -q "$tmp/lt.zip" -d "$tmp/unpacked"
+  got="$(tree_sha "$tmp/unpacked/LanguageTool-$LT_VERSION")"
+  if [ "$got" != "$LT_TREE_SHA256" ]; then
+    warn "LanguageTool checksum mismatch (got $got): download discarded, nothing installed"
+    exit 1
+  fi
+  mv "$tmp/unpacked/LanguageTool-$LT_VERSION" "$REPO/vendor/"
+  ok "LanguageTool $LT_VERSION in vendor/ (checksum ok)"
 else warn "skipped: run ./setup.sh --languagetool to enable tools/lt_check.py"; fi
 
 echo

@@ -2,14 +2,15 @@
 """fact_table.py: fact-check table for an article: claim | verbatim quote from the source | source | status.
 
 Usage:
-  python3 fact_table.py article.json [out.md] [--fetch] [--html out.html]
+  python3 fact_table.py article.json [out.md] [--fetch] [--html out.html] [--config config.json]
 
 article.json needs "sources" (numbered list used by footnotes [[n]]) and "facts":
   "facts": [{"claim": "sentence or number from the article",
              "quote": "exact words copied from the source",
              "source": 1,
              "where": "page 7 / section 3 / table 2 (optional)",
-             "status": "VERIFIED | UNVERIFIED | REMOVED"}]
+             "status": "VERIFIED | UNVERIFIED | REMOVED",
+             "manual_check": "optional: who/when checked the quote by hand (PDF, blocked page)"}]
 
 Checks (exit 2 on any error):
   - every footnote [[n]] in the body has at least one fact with source n,
@@ -17,7 +18,8 @@ Checks (exit 2 on any error):
   - status is one of VERIFIED, UNVERIFIED, REMOVED,
   - a source domain is not on config "sources.never_cite_domains",
   - with --fetch: the quote really appears on the source page (whitespace and quotes normalised).
-    Pages that block automated reading (403, Cloudflare) are reported as UNVERIFIED, never bypassed.
+    Only http(s) sources are fetched. A source that cannot be read (403, Cloudflare, PDF, network) is an
+    error for every VERIFIED fact on it, unless that fact has "manual_check"; it is never bypassed.
 """
 import html
 import json
@@ -31,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STATUSES = {"VERIFIED", "UNVERIFIED", "REMOVED"}
 UA = {"User-Agent": "Mozilla/5.0 (fact-table checker)"}
+MAX_PAGE_BYTES = 10 * 1024 * 1024
 
 
 def norm(s):
@@ -42,10 +45,14 @@ def norm(s):
 
 
 def page_text(url):
+    if not re.match(r"^https?://", url):
+        raise ValueError("only http(s) sources are fetched")
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=40) as r:
-        raw = r.read()
+        raw = r.read(MAX_PAGE_BYTES + 1)
         ctype = r.headers.get("content-type", "")
+    if len(raw) > MAX_PAGE_BYTES:
+        raise ValueError("page larger than 10 MB: check by hand")
     if "pdf" in ctype or url.lower().endswith(".pdf"):
         raise ValueError("PDF: check the quote by hand (open the file, Ctrl+F)")
     text = raw.decode("utf-8", errors="replace")
@@ -53,9 +60,9 @@ def page_text(url):
     return norm(re.sub(r"<[^>]+>", " ", text))
 
 
-def load_never_cite():
-    for name in ("config.json", "config.example.json"):
-        p = ROOT / name
+def load_never_cite(config_path=None):
+    candidates = [Path(config_path)] if config_path else [ROOT / "config.json", ROOT / "config.example.json"]
+    for p in candidates:
         if p.exists():
             cfg = json.loads(p.read_text(encoding="utf-8"))
             return [d.lower() for d in cfg.get("sources", {}).get("never_cite_domains", [])]
@@ -71,6 +78,11 @@ def main():
     fetch = "--fetch" in args
     if fetch:
         args.remove("--fetch")
+    config_path = None
+    if "--config" in args:
+        i = args.index("--config")
+        config_path = args[i + 1]
+        del args[i:i + 2]
     html_out = None
     if "--html" in args:
         i = args.index("--html")
@@ -87,7 +99,7 @@ def main():
     cited = {f.get("source") for f in facts}
     for n in sorted(used - cited):
         errors.append(f"footnote [[{n}]] has no fact with a quote")
-    banned = load_never_cite()
+    banned = load_never_cite(config_path)
     for i, s in enumerate(sources, 1):
         host = urllib.parse.urlparse(s.get("url", "")).netloc.lower()
         if any(host == d or host.endswith("." + d) for d in banned):
@@ -113,7 +125,12 @@ def main():
             got = cache[url]
             if isinstance(got, Exception):
                 f["check"] = f"not read: {got}"
-                warns.append(f"fact {k}: source {n} not read automatically ({got}); check by hand")
+                if f.get("manual_check"):
+                    f["check"] += f"; by hand: {f['manual_check']}"
+                    warns.append(f"fact {k}: source {n} not read automatically, checked by hand ({f['manual_check']})")
+                elif f.get("status") == "VERIFIED":
+                    errors.append(f"fact {k}: source {n} not read ({got}); open it, confirm the quote and add "
+                                  f"\"manual_check\", or set status UNVERIFIED")
             elif norm(f["quote"]) in got:
                 f["check"] = "quote found"
             else:

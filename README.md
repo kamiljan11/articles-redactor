@@ -32,7 +32,7 @@ Cytat kopiujesz ze źródła słowo w słowo. Jeśli takiego zdania w źródle n
 - cytat jest pusty albo nie da się go znaleźć na stronie źródła,
 - źródło jest na Twojej liście zakazanych domen (np. konkurencyjny portal zamiast oryginału).
 
-Stron, które blokują automatyczne czytanie (403, Cloudflare), skrypt nie obchodzi. Oznacza je do sprawdzenia ręcznego.
+Stron, które blokują automatyczne czytanie (403, Cloudflare), skrypt nie obchodzi. Fakt z takiego źródła (albo z PDF) jest błędem, dopóki nie otworzysz źródła sam i nie dopiszesz do faktu `"manual_check": "kto, kiedy, strona"`, albo nie zmienisz statusu na UNVERIFIED.
 
 ## Instalacja (ok. 5 minut)
 
@@ -82,6 +82,14 @@ python3 tools/lt_check.py makieta.txt
 ```
 
 Format pliku artykułu pokazuje `examples/article.example.json`.
+
+## Ograniczenia i założenia
+
+- Narzędzia są pisane pod teksty po polsku: lista wytartych fraz w `humanizer_check.py`, domyślny język LanguageTool (`--lang pl-PL`), polskie cudzysłowy. Dla innego języka trzeba podmienić listę fraz i podać `--lang`.
+- `--fetch` czyta tylko strony HTML przez http(s). PDF-y, skany i strony za logowaniem sprawdzasz ręcznie (`manual_check`).
+- Porównanie cytatu ignoruje wielkość liter, podwójne spacje i rodzaj cudzysłowu. Nie wyłapie cytatu rozbitego na dwa akapity ani przepisanego innymi słowami, i dobrze: wtedy to już nie jest cytat.
+- Makieta to podgląd, nie kopia strony portalu. Obrazy bierze z https albo z folderu artykułu, linki przepuszcza tylko http(s).
+- LanguageTool działa lokalnie i zostaje w tle po pierwszym użyciu (zatrzymasz go: `pkill -f org.languagetool.server.HTTPServer`).
 
 ## Bezpieczeństwo
 
