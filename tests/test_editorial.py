@@ -150,6 +150,30 @@ class EditorialCheck(unittest.TestCase):
                 self.assertEqual(r.returncode, 2, r.stderr)
                 self.assertNotIn("Traceback", r.stderr)
 
+    def test_series_scan_limit_is_reported_not_silent(self):
+        sys.path.insert(0, str(TOOL.parent))
+        from unittest import mock
+
+        import editorial_check
+        for i in range(3):
+            (self.series / f"a{i}.json").write_text(json.dumps(article(title=f"Inny {i}")), encoding="utf-8")
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        with mock.patch.object(editorial_check, "MAX_SERIES_FILES", 2):
+            _, warns = editorial_check.check(article(), cfg, self.dir / "x.json", self.series)
+        self.assertTrue(any("sprawdzono tylko 2" in w for w in warns), warns)
+
+    def test_missing_rules_warn_and_deep_json_in_series_is_skipped(self):
+        cfg = self.dir / "empty.json"
+        cfg.write_text("{}", encoding="utf-8")
+        (self.series / "deep.json").write_text("[" * 100000 + "]" * 100000, encoding="utf-8")
+        path = self.dir / "a.json"
+        path.write_text(json.dumps(article(lead="Historia osoby, która zmarła.")), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(TOOL), str(path), "--config", str(cfg), "--series", str(self.series)],
+                           capture_output=True, text=True, check=False)
+        self.assertEqual(r.returncode, 1, r.stderr)  # rules off -> a warning, never a silent OK; no traceback
+        self.assertIn("kontrole są wyłączone", r.stdout)
+        self.assertNotIn("Traceback", r.stderr)
+
     def test_bad_input_is_exit_2_with_message(self):
         path = self.dir / "a.json"
         path.write_text('{"title": "x"}', encoding="utf-8")

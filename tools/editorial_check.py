@@ -52,7 +52,8 @@ class InputError(ValueError):
 
 # What a bad article or rules file can raise inside check(): all of it is STOP (exit 2), never a crash that reads as
 # exit 1 ("warnings only").
-CHECK_ERRORS = (InputError, OSError, UnicodeDecodeError, ValueError, TypeError, KeyError, AttributeError, re.error)
+CHECK_ERRORS = (InputError, OSError, UnicodeDecodeError, ValueError, TypeError, KeyError, AttributeError, re.error,
+                RecursionError)
 
 
 def plain(text):
@@ -150,17 +151,19 @@ def load_json(path):
 def series_articles(series_dir, current):
     """Other article JSON files in the series folder (any *.json with a title and a body)."""
     current = Path(current).resolve()
+    found = list(itertools.islice(Path(series_dir).rglob("*.json"), MAX_SERIES_FILES + 1))
+    truncated = len(found) > MAX_SERIES_FILES
     out = []
-    for path in sorted(itertools.islice(Path(series_dir).rglob("*.json"), MAX_SERIES_FILES)):
+    for path in sorted(found[:MAX_SERIES_FILES]):
         if path.resolve() == current or not path.is_file():
             continue
         try:
             data = load_json(path)
-        except (InputError, OSError, UnicodeDecodeError):
+        except (InputError, OSError, UnicodeDecodeError, RecursionError):
             continue  # not an article (or unreadable): the series check only compares articles
         if isinstance(data, dict) and data.get("title") and isinstance(data.get("body"), list):
             out.append((path, data))
-    return out
+    return out, truncated
 
 
 def validate(article):
@@ -176,6 +179,9 @@ def validate(article):
         raise InputError("article.json: hero nie jest obiektem")
     if not isinstance(article.get("sources") or [], list) or not isinstance(article.get("editorial_allow") or [], list):
         raise InputError("article.json: sources i editorial_allow muszą być listami")
+
+
+RULE_KEYS = ("sensitive", "accusing", "official_sources")
 
 
 def compile_rule(rules, key):
@@ -194,6 +200,10 @@ def check(article, cfg, article_path, series_dir=None):
     validate(article)
     text = article_text(article)
     stops, warns = [], []
+    missing = [k for k in RULE_KEYS if k not in rules]  # absent = forgotten; an empty string = switched off on purpose
+    if missing:
+        warns.append(f"Brak reguł editorial.{', editorial.'.join(missing)} w konfiguracji: te kontrole są wyłączone. "
+                     "Skopiuj sekcję editorial z przykładowej konfiguracji.")
 
     sensitive = compile_rule(rules, "sensitive")
     if sensitive and not article.get("sensitive_approved"):
@@ -224,7 +234,11 @@ def check(article, cfg, article_path, series_dir=None):
         fixed = rules.get("series_fixed_headings") or []
         places = rules.get("photo_places") or []
         mine_h, mine_l, mine_p = headings(article, fixed), lessons(article), photo_places(article, places)
-        for path, other in series_articles(series_dir, article_path):
+        others, truncated = series_articles(series_dir, article_path)
+        if truncated:
+            warns.append(f"Folder serii {series_dir} ma ponad {MAX_SERIES_FILES} plików JSON: sprawdzono tylko "
+                         f"{MAX_SERIES_FILES}, powtórki mogą umknąć. Wskaż folder z samymi artykułami serii.")
+        for path, other in others:
             if same_article(article_path, article, path, other):
                 continue  # an older or newer version of this article, not a repeat (CMS duplicates: cms.ensure_new)
             name = path.relative_to(series_dir).as_posix()
