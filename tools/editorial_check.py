@@ -50,6 +50,11 @@ class InputError(ValueError):
     """article.json or config.json is missing a field or has a bad value."""
 
 
+# What a bad article or rules file can raise inside check(): all of it is STOP (exit 2), never a crash that reads as
+# exit 1 ("warnings only").
+CHECK_ERRORS = (InputError, OSError, UnicodeDecodeError, ValueError, TypeError, KeyError, AttributeError, re.error)
+
+
 def plain(text):
     """Markdown-lite (**bold**, [label](url)) -> plain text with single spaces."""
     text = MARKUP.sub(lambda m: m.group(1) or "", str(text))
@@ -268,11 +273,11 @@ def main(argv):
         series = opts.get("--series") or (cfg.get("paths") or {}).get("workdir")
         series = os.path.expanduser(series) if series else None
         stops, warns = check(load_json(argv[0]), cfg, argv[0], series)
-    except (InputError, OSError, UnicodeDecodeError) as e:
+    except InputError as e:
         print(f"BŁĄD: {e}", file=sys.stderr)
         return 2
-    except Exception as e:  # fail closed: an unexpected crash is STOP (2), never "warnings only" (1)
-        print(f"BŁĄD wewnętrzny kontroli ({type(e).__name__}: {e}): traktuj jak STOP", file=sys.stderr)
+    except CHECK_ERRORS as e:  # fail closed: STOP (2), never "warnings only" (1)
+        print(f"BŁĄD kontroli ({type(e).__name__}: {e}): traktuj jak STOP", file=sys.stderr)
         return 2
     code = 2 if stops else (1 if warns else 0)
     if as_json:
