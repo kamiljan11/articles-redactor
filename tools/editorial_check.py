@@ -12,10 +12,12 @@ Exit code: 0 = OK, 1 = warnings (the draft may go to the CMS, warnings go to the
 
 Checks (rules live in config.json, section "editorial"; see config.example.json):
   STOP  sensitive topic      text matches editorial.sensitive and the article has no "sensitive_approved": true
-  STOP  personal data        PESEL (valid checksum), phone number, e-mail in the text,
-                             unless the exact string is listed in the article's "editorial_allow"
-  STOP  repeat in the series same title, subheading, "Lekcja:" sentence or photo place as another article.json
-                             under --series (default: config paths.workdir)
+  STOP  personal data        PESEL (valid checksum), phone number, e-mail in the text, unless the exact string is
+                             listed in the article's "editorial_allow"; toll-free 800/801 lines and e-mails in
+                             editorial.public_contact_domains are public contacts and pass
+  STOP  repeat in the series subheading, "Lekcja:" sentence or photo place shared with another article JSON
+                             under --series (default: config paths.workdir). Another version of the same article
+                             (same title, or same file name after the YYYY-MM-DD- prefix) is not a repeat.
   warn  accusing title       title matches editorial.accusing and has no question mark
   warn  no official source   no source URL matches editorial.official_sources
 """
@@ -33,6 +35,8 @@ MAX_FILE_BYTES = 2 * 1024 * 1024
 PHONE = re.compile(r"(?<![\d+])(?:\+48[ -]?)?\d{3}[ -]\d{3}[ -]\d{3}(?![\d])|(?<![\d+])\+48\d{9}(?!\d)")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 ELEVEN = re.compile(r"(?<!\d)\d{11}(?!\d)")
+DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-")
+TOLL_FREE = re.compile(r"^(?:\+48[ -]?)?80[01]")
 LESSON = re.compile(r"Lekcja:\s*([^.!?]+[.!?]?)")
 MARKUP = re.compile(r"\*\*|__|\[([^\]]*)\]\([^)]*\)")
 
@@ -91,14 +95,30 @@ def pesel_ok(digits):
     return (10 - total % 10) % 10 == int(digits[10])
 
 
-def personal_data(text, allowed):
+def personal_data(text, allowed, public_domains=None):
     hits = []
     for m in ELEVEN.finditer(text):
         if pesel_ok(m.group(0)):
             hits.append((m.group(0), "PESEL"))
-    hits += [(m.group(0), "numer telefonu") for m in PHONE.finditer(text)]
-    hits += [(m.group(0), "adres e-mail") for m in EMAIL.finditer(text)]
+    hits += [(m.group(0), "numer telefonu") for m in PHONE.finditer(text) if not TOLL_FREE.match(m.group(0))]
+    for m in EMAIL.finditer(text):
+        domain = m.group(0).rsplit("@", 1)[1]
+        if not (public_domains and public_domains.search(domain)):
+            hits.append((m.group(0), "adres e-mail"))
     return [(value, kind) for value, kind in hits if value not in allowed]
+
+
+def same_article(path_a, a, path_b, b):
+    """Another version of the same text: same title, or same file name once the date prefix is removed."""
+    if plain(a.get("title", "")).lower() == plain(b.get("title", "")).lower():
+        return True
+    return slug(path_a) == slug(path_b)
+
+
+def slug(path):
+    """File name without the date prefix; for the kit's own layout (<slug>/article.json) the folder name."""
+    path = Path(path).resolve()
+    return DATE_PREFIX.sub("", path.parent.name if path.stem == "article" else path.stem)
 
 
 def load_json(path):
@@ -153,7 +173,7 @@ def check(article, cfg, article_path, series_dir=None):
                          'Po jej zgodzie dopisz w article.json "sensitive_approved": true.')
 
     allowed = set(article.get("editorial_allow") or [])
-    for value, kind in personal_data(text, allowed):
+    for value, kind in personal_data(text, allowed, compile_rule(rules, "public_contact_domains")):
         stops.append(f"Możliwe dane osobowe: {value} ({kind}). Usuń albo, jeśli to publiczny kontakt "
                      'instytucji, dopisz dokładnie ten ciąg do "editorial_allow" w article.json.')
 
@@ -175,9 +195,9 @@ def check(article, cfg, article_path, series_dir=None):
         places = rules.get("photo_places") or []
         mine_h, mine_l, mine_p = headings(article, fixed), lessons(article), photo_places(article, places)
         for path, other in series_articles(series_dir, article_path):
+            if same_article(article_path, article, path, other):
+                continue  # an older or newer version of this article, not a repeat (CMS duplicates: cms.ensure_new)
             name = path.relative_to(series_dir).as_posix()
-            if plain(other.get("title", "")).lower() == title.lower():
-                stops.append(f"Tytuł powtórzony z {name}.")
             same_h = mine_h & headings(other, fixed)
             same_l = mine_l & lessons(other)
             same_p = mine_p & photo_places(other, places)

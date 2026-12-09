@@ -105,9 +105,22 @@ class EditorialCheck(unittest.TestCase):
         for needle in ("Śródtytuł", "Lekcja", "to samo miejsce"):
             self.assertIn(needle, joined)
 
-    def test_same_title_in_series_stops(self):
-        out = self.run_check(article(), article(body=[{"type": "p", "text": "Inna treść."}]))
-        self.assertTrue(any("Tytuł powtórzony" in s for s in out["stop"]), out)
+    def test_another_version_of_the_same_article_is_not_a_repeat(self):
+        # same title in another file = an older draft of this article (CMS duplicates are cms/ensure_new's job)
+        self.assertEqual(self.run_check(article(), article())["exit"], 0)
+
+    def test_same_slug_after_date_prefix_is_a_version(self):
+        old = self.series / "2026-10-05-wyciek-danych.json"
+        old.write_text(json.dumps(article(title="Wyciek danych, wersja 1"), ensure_ascii=False), encoding="utf-8")
+        mine = self.dir / "2026-10-09-wyciek-danych.json"
+        mine.write_text(json.dumps(article(title="Wyciek danych, wersja 2"), ensure_ascii=False), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(TOOL), str(mine), "--config", str(CONFIG), "--series", str(self.series)],
+                           capture_output=True, text=True, check=False)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_public_contacts_are_not_personal_data(self):
+        out = self.run_check(article(lead="Infolinia 800 190 590, zgłoszenia: deepfake@nask.pl, kancelaria@uw.gov.pl."))
+        self.assertEqual(out["exit"], 0, out)
 
     def test_different_series_article_passes_and_fixed_heading_ignored(self):
         fixed = {"type": "h2", "text": "Co możesz zrobić już dziś"}
