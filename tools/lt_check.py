@@ -22,6 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PORT = os.environ.get("LT_PORT", "8081")
 BASE = f"http://localhost:{PORT}/v2"
+# No proxy: the article text goes only to the local server, even when http_proxy is set.
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def find_jar():
@@ -34,7 +36,7 @@ def find_jar():
 def up():
     """True only if the port answers like LanguageTool (a JSON list of languages with pl-PL), not any other service."""
     try:
-        with urllib.request.urlopen(f"{BASE}/languages", timeout=3) as r:
+        with LOCAL.open(f"{BASE}/languages", timeout=3) as r:
             langs = json.load(r)
     except (urllib.error.URLError, OSError, ValueError):
         return False
@@ -70,7 +72,7 @@ def main():
     ensure_server()
     text = Path(args[0]).read_text(encoding="utf-8")
     data = urllib.parse.urlencode({"language": lang, "text": text}).encode()
-    with urllib.request.urlopen(f"{BASE}/check", data=data, timeout=120) as r:
+    with LOCAL.open(f"{BASE}/check", data=data, timeout=120) as r:
         res = json.load(r)
     out = []
     for m in res["matches"]:

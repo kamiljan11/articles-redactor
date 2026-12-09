@@ -5,7 +5,8 @@ description: "Pisanie, sprawdzanie i przygotowanie artykułu poradnikowego dla p
 
 # Articles redactor
 
-Przed startem przeczytaj `config.json` z katalogu repo (jeśli go nie ma: `config.example.json` i poproś użytkownika o uzupełnienie). Stamtąd bierzesz: portal, autora, czytelnika, region, listę zakazanych źródeł, limity formy. Ścieżki narzędzi poniżej są względne wobec katalogu repo (`$REPO`, tam gdzie leży ten plik po `setup.sh`: `skill/..`).
+Przed startem przeczytaj `config.json` z katalogu repo (jeśli go nie ma: `config.example.json` i poproś użytkownika o uzupełnienie). Stamtąd bierzesz: portal, autora, czytelnika, region, listę zakazanych źródeł, limity formy. Ścieżki narzędzi poniżej są względne wobec katalogu repo `$REPO`. Skill jest linkiem do `skill/` w repo, więc ustal go na starcie:
+`REPO="$(cd "$(dirname "$(readlink -f ~/.claude/skills/articles-redactor/SKILL.md)")/.." && pwd)"`. Tam leżą `config.json`, `tools/`, `examples/`.
 
 Zasada nadrzędna: **narzędzie nie publikuje.** Powstaje szkic, a publikuje człowiek z redakcji.
 
