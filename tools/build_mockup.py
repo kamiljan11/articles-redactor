@@ -266,9 +266,10 @@ class Builder:
             **self.chrome(),
         }
         rep["{{TOC}}"] = "\n      " + "\n      ".join(self.toc) + "\n    "
-        for k, v in rep.items():
-            tpl = tpl.replace(k, v)
-        left = re.findall(r"\{\{[A-Z_]+\}\}", tpl)
+        pattern = r"\{\{[A-Z_]+\}\}"
+        left = sorted(set(re.findall(pattern, tpl)) - set(rep))
+        # one pass: a value that contains "{{BODY}}" stays text and is never expanded into markup
+        tpl = re.sub(pattern, lambda m: rep.get(m.group(0), m.group(0)), tpl)
         if left:
             self.errors.append(f"unfilled template fields: {left}")
         self.check_form()

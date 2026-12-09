@@ -150,6 +150,17 @@ class BuildMockup(unittest.TestCase):
             self.assertNotIn("Traceback", r.stderr)
 
 
+    def test_placeholder_in_value_is_not_expanded(self):
+        with TempArticle() as t:
+            t.data["hero"]["alt"] = "{{BODY}}"
+            t.data["body"].append({"type": "p", "text": "[a](https://example-portal.pl/onload=alert`1`//)"})
+            t.save()
+            out = t.root / "m.html"
+            build(t.path, out)
+            page = out.read_text(encoding="utf-8")
+            self.assertIn('alt="{{BODY}}"', page)
+            self.assertEqual(page.count('href="https://example-portal.pl/onload'), 1)
+
     def test_impossible_date_is_refused(self):
         for bad in ("2026-00-15", "2026-13-01", "2026-02-30"):
             with TempArticle(date=bad) as t:
@@ -240,6 +251,15 @@ class FactTable(unittest.TestCase):
             self.assertNotIn("<img", page)
             self.assertNotIn("javascript:", (t.root / "f.md").read_text(encoding="utf-8"))
             self.assertIn("is not http(s)", r.stderr)
+
+    def test_source_without_url_gives_clear_error(self):
+        with TempArticle() as t:
+            del t.data["sources"][0]["url"]
+            t.save()
+            r = facts(t.path, t.root / "f.md", "--fetch")
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("label and url", r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
 
     def test_bad_json_and_null_quote_give_clear_errors(self):
         with TempArticle() as t:

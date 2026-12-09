@@ -82,8 +82,9 @@ def load_article(path):
     if not isinstance(a, dict):
         sys.exit(f"{path}: top level must be a JSON object")
     sources, facts = a.get("sources", []), a.get("facts", [])
-    if not isinstance(sources, list) or not all(isinstance(s, dict) for s in sources):
-        sys.exit(f"{path}: sources must be a list of objects {{label, url}}")
+    if not isinstance(sources, list) or not all(
+            isinstance(s, dict) and isinstance(s.get("label"), str) and isinstance(s.get("url"), str) for s in sources):
+        sys.exit(f"{path}: sources must be a list of objects with text fields label and url")
     if not isinstance(facts, list) or not all(isinstance(f, dict) for f in facts):
         sys.exit(f"{path}: facts must be a list of objects (see examples/article.example.json)")
     return a, sources, facts
