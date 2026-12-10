@@ -181,6 +181,12 @@ class FactTable(unittest.TestCase):
             self.assertIn("„Example Domain”", table)
             self.assertIn("VERIFIED", (t.root / "fakty.html").read_text(encoding="utf-8"))
 
+    def test_explicit_example_config_gives_no_missing_config_warning(self):
+        with TempArticle() as t:
+            r = facts(t.path)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn("no config.json", r.stderr)
+
     def test_footnote_without_fact_fails(self):
         a = json.loads(EXAMPLE.read_text(encoding="utf-8"))
         with TempArticle(facts=a["facts"][:1]) as t:

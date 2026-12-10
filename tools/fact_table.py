@@ -64,7 +64,7 @@ def load_never_cite(config_path=None):
     candidates = [Path(config_path)] if config_path else [ROOT / "config.json", ROOT / "config.example.json"]
     for p in candidates:
         if p.exists():
-            if p.name == "config.example.json":
+            if not config_path and p.name == "config.example.json":
                 print("warning: no config.json, using config.example.json (example never-cite list)", file=sys.stderr)
             cfg = json.loads(p.read_text(encoding="utf-8"))
             return [d.lower() for d in cfg.get("sources", {}).get("never_cite_domains", [])]
