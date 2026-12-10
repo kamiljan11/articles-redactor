@@ -5,7 +5,7 @@ Ideas adapted from arkadieus/wirtualny-dziennikarz (MIT, (c) 2026 Arkadiusz Dwor
 Here the article is JSON (examples/article.example.json): it is read as data, never executed.
 
 Usage:
-  python3 editorial_check.py article.json [--series DIR] [--config config.json] [--json]
+  python3 editorial_check.py article.json [--series DIR | --no-series] [--config config.json] [--json]
 
 Exit code: 0 = OK, 1 = warnings (the draft may go to the CMS, warnings go to the report),
            2 = STOP (do not save the draft until a person decides).
@@ -18,6 +18,8 @@ Checks (rules live in config.json, section "editorial"; see config.example.json)
   STOP  repeat in the series subheading, "Lekcja:" sentence or photo place shared with another article JSON
                              under --series (default: config paths.workdir). Another version of the same article
                              (same title, or same file name after the YYYY-MM-DD- prefix) is not a repeat.
+  STOP  no series folder     neither --series nor paths.workdir points to an existing folder: the repeat check
+                             cannot run, so it stops (fail closed). An article outside any series: --no-series.
   warn  accusing title       title matches editorial.accusing and has no question mark
   warn  no official source   no source URL matches editorial.official_sources
 """
@@ -194,8 +196,12 @@ def compile_rule(rules, key):
         raise InputError(f"config editorial.{key}: zły regex ({e})") from e
 
 
-def check(article, cfg, article_path, series_dir=None):
-    """Returns (stops, warnings): lists of messages in Polish for the author."""
+def check(article, cfg, article_path, series_dir=None, skip_series=False):
+    """Returns (stops, warnings): lists of messages in Polish for the author.
+
+    No series folder is a STOP, not a warning: a repeat check that silently did not run looks like a clean pass.
+    skip_series (--no-series) is the person's explicit "this article belongs to no series".
+    """
     rules = cfg.get("editorial") or {}
     validate(article)
     text = article_text(article)
@@ -230,7 +236,9 @@ def check(article, cfg, article_path, series_dir=None):
         if not official.search(urls):
             warns.append("Żadne źródło nie jest dokumentem urzędowym: relacja mediów to sygnał, nie źródło.")
 
-    if series_dir and Path(series_dir).is_dir():
+    if skip_series:
+        warns.append("Kontrolę powtórzeń w serii pominięto na życzenie (--no-series).")
+    elif series_dir and Path(series_dir).is_dir():
         fixed = rules.get("series_fixed_headings") or []
         places = rules.get("photo_places") or []
         mine_h, mine_l, mine_p = headings(article, fixed), lessons(article), photo_places(article, places)
@@ -252,9 +260,11 @@ def check(article, cfg, article_path, series_dir=None):
             if same_p:
                 stops.append(f"Zdjęcie: to samo miejsce co w {name} ({', '.join(sorted(same_p))}). Wybierz inny kadr.")
     elif series_dir:
-        warns.append(f"Nie ma folderu serii {series_dir}: powtórzeń nie sprawdzono.")
+        stops.append(f"Nie ma folderu serii {series_dir}: powtórzeń nie da się sprawdzić. Załóż folder, wskaż "
+                     "właściwy (--series albo paths.workdir) albo, gdy artykuł nie należy do serii, użyj --no-series.")
     else:
-        warns.append("Nie podano folderu serii (--series albo paths.workdir): powtórzeń nie sprawdzono.")
+        stops.append("Nie podano folderu serii (--series albo paths.workdir): powtórzeń nie da się sprawdzić. "
+                     "Wskaż folder albo, gdy artykuł nie należy do serii, użyj --no-series.")
     return stops, warns
 
 
@@ -269,7 +279,8 @@ def load_config(path):
 
 def main(argv):
     as_json = "--json" in argv
-    argv = [a for a in argv if a != "--json"]
+    skip_series = "--no-series" in argv
+    argv = [a for a in argv if a not in ("--json", "--no-series")]
     opts = {}
     for flag in ("--series", "--config"):
         if flag in argv:
@@ -279,14 +290,14 @@ def main(argv):
                 return 2
             opts[flag] = argv[i + 1]
             del argv[i:i + 2]
-    if len(argv) != 1:
+    if len(argv) != 1 or (skip_series and "--series" in opts):
         print(__doc__)
         return 2
     try:
         cfg = load_config(opts.get("--config"))
         series = opts.get("--series") or (cfg.get("paths") or {}).get("workdir")
         series = os.path.expanduser(series) if series else None
-        stops, warns = check(load_json(argv[0]), cfg, argv[0], series)
+        stops, warns = check(load_json(argv[0]), cfg, argv[0], series, skip_series)
     except InputError as e:
         print(f"BŁĄD: {e}", file=sys.stderr)
         return 2

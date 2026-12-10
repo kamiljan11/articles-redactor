@@ -62,6 +62,29 @@ class EditorialCheck(unittest.TestCase):
         out = self.run_check(article())
         self.assertEqual((out["exit"], out["stop"], out["warn"]), (0, [], []))
 
+    def test_missing_series_folder_stops_unless_no_series(self):
+        path = self.dir / "article.json"
+        path.write_text(json.dumps(article(), ensure_ascii=False), encoding="utf-8")
+        cfg = self.dir / "cfg.json"
+        cfg.write_text(json.dumps({"editorial": json.loads(CONFIG.read_text(encoding="utf-8"))["editorial"]}), encoding="utf-8")
+
+        def ec(*extra):
+            return subprocess.run([sys.executable, str(TOOL), str(path), "--config", str(cfg), *extra, "--json"],
+                                  capture_output=True, text=True, check=False)
+
+        gone = ec("--series", str(self.dir / "nie-ma"))
+        self.assertEqual(gone.returncode, 2, gone.stderr)
+        self.assertIn("Nie ma folderu serii", " ".join(json.loads(gone.stdout)["stop"]))
+        unset = ec()  # no --series and no paths.workdir in this config
+        self.assertEqual(unset.returncode, 2, unset.stderr)
+        self.assertIn("--no-series", " ".join(json.loads(unset.stdout)["stop"]))
+        skipped = ec("--no-series")
+        self.assertEqual(skipped.returncode, 1, skipped.stderr)
+        self.assertEqual(json.loads(skipped.stdout)["stop"], [])
+        self.assertIn("--no-series", " ".join(json.loads(skipped.stdout)["warn"]))
+        both = ec("--no-series", "--series", str(self.series))
+        self.assertEqual(both.returncode, 2)
+
     def test_sensitive_topic_stops_until_approved(self):
         sad = article(lead="Historia osoby, która zmarła po oszustwie.")
         self.assertEqual(self.run_check(sad)["exit"], 2)
