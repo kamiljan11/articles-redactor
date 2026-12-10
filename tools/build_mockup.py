@@ -128,6 +128,8 @@ def validate(a):
         if key not in a:
             raise InputError(f"article.json: missing field {key!r} (see examples/article.example.json)")
     try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(a["date"])):
+            raise ValueError
         datetime.date.fromisoformat(str(a["date"]))
     except ValueError:
         raise InputError(f"article.json: date {a['date']!r} must be a real date YYYY-MM-DD") from None
@@ -318,6 +320,7 @@ def load_config(path):
         path = os.path.join(ROOT, "config.json")
         if not os.path.exists(path):
             path = os.path.join(ROOT, "config.example.json")
+            print("warning: no config.json, using config.example.json (example portal and author)", file=sys.stderr)
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 

@@ -64,6 +64,8 @@ def load_never_cite(config_path=None):
     candidates = [Path(config_path)] if config_path else [ROOT / "config.json", ROOT / "config.example.json"]
     for p in candidates:
         if p.exists():
+            if not config_path and p.name == "config.example.json":
+                print("warning: no config.json, using config.example.json (example never-cite list)", file=sys.stderr)
             cfg = json.loads(p.read_text(encoding="utf-8"))
             return [d.lower() for d in cfg.get("sources", {}).get("never_cite_domains", [])]
     return []
@@ -128,9 +130,12 @@ def main():
     errors, warns = [], []
 
     used = {int(n) for n in re.findall(r"\[\[(\d+)\]\]", json.dumps(a.get("body", []), ensure_ascii=False))}
-    cited = {f.get("source") for f in facts}
+    cited = {f.get("source") for f in facts if f.get("status") != "REMOVED"}
+    verified = {f.get("source") for f in facts if f.get("status") == "VERIFIED"}
     for n in sorted(used - cited):
-        errors.append(f"footnote [[{n}]] has no fact with a quote")
+        errors.append(f"footnote [[{n}]] has no fact with a quote (REMOVED facts do not count)")
+    for n in sorted((used & cited) - verified):
+        warns.append(f"footnote [[{n}]] is backed only by UNVERIFIED facts: verify or remove the sentence")
     banned = load_never_cite(config_path)
     for i, s in enumerate(sources, 1):
         if safe_url(s.get("url")) == "#":
