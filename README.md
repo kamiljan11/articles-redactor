@@ -106,7 +106,7 @@ Kod wyjścia 2 w każdym narzędziu = jest błąd do poprawienia; komunikat mów
 - `--fetch` czyta tylko strony HTML przez http(s). PDF-y, skany i strony za logowaniem sprawdzasz ręcznie (`manual_check`).
 - Porównanie cytatu ignoruje wielkość liter, podwójne spacje i rodzaj cudzysłowu. Nie wyłapie cytatu rozbitego na dwa akapity ani przepisanego innymi słowami, i dobrze: wtedy to już nie jest cytat.
 - Makieta to podgląd, nie kopia strony portalu. Obrazy bierze z https albo z folderu artykułu, linki przepuszcza tylko http(s).
-- `editorial_check.py` szuka słów i wzorców, nie rozumie tekstu. Temat wrażliwy opisany innymi słowami przejdzie, a słowo z listy w niewinnym zdaniu zatrzyma szkic: listy w `config.json` dopasuj do swojej serii. Powtórki porównuje z plikami `*.json` z tytułem i treścią w folderze serii (domyślnie `paths.workdir`).
+- `editorial_check.py` szuka słów i wzorców, nie rozumie tekstu. Temat wrażliwy opisany innymi słowami przejdzie, a słowo z listy w niewinnym zdaniu zatrzyma szkic: listy w `config.json` dopasuj do swojej serii. Powtórki porównuje z plikami `*.json` z tytułem i treścią w folderze serii (domyślnie `paths.workdir`). Brak tego folderu = STOP, bo kontrola, która się nie wykonała, wyglądałaby jak czysty wynik; artykuł spoza serii: `--no-series`.
 - LanguageTool działa lokalnie i zostaje w tle po pierwszym użyciu (zatrzymasz go: `pkill -f org.languagetool.server.HTTPServer`).
 
 ## Bezpieczeństwo
