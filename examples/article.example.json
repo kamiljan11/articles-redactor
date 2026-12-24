@@ -1,5 +1,5 @@
 {
- "title": "Przykładowy poradnik: jak sprawdzić, czy czat AI nie zmyślił liczby, zanim wyślesz ją szefowi",
+ "title": "Przykładowy poradnik: jak sprawdzić liczbę z czatu AI, zanim wyślesz ją szefowi",
  "category": "Biznes",
  "date": "2026-12-09",
  "lead": "Czat AI podaje liczby pewnym tonem, także te, których nigdzie nie ma. Pokazujemy prosty sposób, jak w dziesięć minut sprawdzić każdą liczbę u źródła i czego nie wklejać do raportu bez tej kontroli. To przykładowy tekst testowy.",
@@ -78,11 +78,11 @@
  "sources": [
   {
    "label": "Przykładowe źródło 1: dokument instytucji",
-   "url": "https://example.org/raport"
+   "url": "https://example.org/"
   },
   {
    "label": "Przykładowe źródło 2: ustawa",
-   "url": "https://example.org/ustawa"
+   "url": "https://example.com/"
   }
  ],
  "facts": [
