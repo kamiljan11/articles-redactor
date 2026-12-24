@@ -101,7 +101,7 @@ Co powinno wyjść:
 
 ## Twój pierwszy artykuł
 
-1. Otwórz `config.json` w edytorze tekstu (`xdg-open config.json`, na macOS `open -e config.json`). Wpisz portal, swoje dane, czytelnika i zakazane źródła. Zmieniaj tylko to, co stoi w cudzysłowach po dwukropku. W `approved_experience` wpisz zdania o sobie, które wolno cytować; umiejętność nie dopisze nic spoza tej listy.
+1. Otwórz `config.json` w prostym edytorze: `nano config.json` (zapis: Ctrl+O i Enter, wyjście: Ctrl+X), na macOS możesz też `open -e config.json`. Wpisz portal, swoje dane, czytelnika i zakazane źródła. Zmieniaj tylko to, co stoi w cudzysłowach po dwukropku. W `approved_experience` wpisz zdania o sobie, które wolno cytować; umiejętność nie dopisze nic spoza tej listy.
 2. Załóż folder na artykuły: `mkdir -p ~/artykuly`.
 3. Uruchom `claude` i napisz na przykład: „Zaproponuj 5 tematów do serii AI od podstaw” albo „Napisz artykuł o ... według articles-redactor”.
 4. Dostaniesz `article.json`, `makieta.html`, `fakty.md` i raport z kontroli. Przeczytaj tabelę faktów, zanim cokolwiek wyślesz redakcji.
