@@ -22,7 +22,7 @@ command -v python3 >/dev/null || { echo "  python3 is required (3.9+)"; exit 1; 
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' || { echo "  python3 3.9+ required"; exit 1; }
 ok "$(python3 --version)"
 if python3 -c 'import PIL' 2>/dev/null; then ok "Pillow (images get resized)"
-else warn "Pillow missing: optional, mockups just get bigger (pip install pillow)"; fi
+else warn "Pillow missing: optional, mockups just get bigger (Ubuntu: sudo apt install python3-pil; macOS: python3 -m pip install --user pillow)"; fi
 
 echo "2/4 config.json"
 if [ -e "$REPO/config.json" ]; then ok "config.json exists, not touched"
@@ -38,7 +38,7 @@ echo "4/4 LanguageTool (local grammar check, optional)"
 if ls "$REPO"/vendor/LanguageTool-*/languagetool-server.jar >/dev/null 2>&1; then ok "already in vendor/"
 elif [ "${1:-}" = "--languagetool" ]; then
   for c in java curl unzip sha256sum; do
-    command -v "$c" >/dev/null || { warn "$c missing (java 17+: sudo apt install default-jre; others: sudo apt install curl unzip coreutils)"; exit 1; }
+    command -v "$c" >/dev/null || { warn "$c missing (Ubuntu: sudo apt install default-jre curl unzip; macOS: install Java 17+, then run again)"; exit 1; }
   done
   mkdir -p "$REPO/vendor"
   tmp="$(mktemp -d "$REPO/vendor/.lt-download.XXXXXX")"
